@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "GIT MONITOR"
 #define TOOL_SHORT_NAME         "gitmonitor"
-#define TOOL_VERSION            "0.9.1"
+#define TOOL_VERSION            "0.9.2"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -111,6 +111,8 @@ typedef struct {
     int target_index;
     char last_check_time[32]; // data ora last check
 } AppState;
+
+int reposUpdated; // contatore quanti repo sono stati aggiornati
 
 // -----------------------------------------------------------------------------
 // FUNZIONI
@@ -592,6 +594,7 @@ void check_repository(RepoStatus *status) {
     } else if (strcmp(status->last_hash, status->current_hash) != 0) {
             status->has_updates = true;
             git_oid old_oid;
+            reposUpdated++;
             if (git_oid_fromstr(&old_oid, status->last_hash) == 0) {
                 collect_commit_details(repo, status, &remote_oid, &old_oid);
             }
@@ -818,7 +821,7 @@ while (!WindowShouldClose()) {
             DrawRing((Vector2){ (float) winW - 24, 24 }, 8, 12, angle, angle + 90, 16, currentTheme.fgColor);
         } else {
             if (state.last_check_time[0] != '\0') 
-                snprintf(infoText,sizeof(infoText),"Aggiornamento dei repository completato. Data ultima verifica: %s", state.last_check_time);
+                snprintf(infoText,sizeof(infoText),"[ %s ] Verifica terminata : %d repo con nuovi commit su %d.", state.last_check_time, reposUpdated ,state.total_to_check);
             else 
             snprintf(infoText,sizeof(infoText),"In attesa di aggiornamento di %zu repository (%s). Data ultimo controllo: %s", state.count, REPOS_LIST_FILE, tempBuffer);
         }
