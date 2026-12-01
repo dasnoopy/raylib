@@ -821,7 +821,7 @@ while (!WindowShouldClose()) {
             DrawRing((Vector2){ (float) winW - 24, 24 }, 8, 12, angle, angle + 90, 16, currentTheme.fgColor);
         } else {
             if (state.last_check_time[0] != '\0') 
-                snprintf(infoText,sizeof(infoText),"[ %s ] Verifica terminata : %d repo con nuovi commit su %d.", state.last_check_time, reposUpdated ,state.total_to_check);
+                snprintf(infoText,sizeof(infoText),"[ %s ] Verifica terminata : %d / %d repo con nuovi commit.", state.last_check_time, reposUpdated ,state.total_to_check);
             else 
             snprintf(infoText,sizeof(infoText),"In attesa di aggiornamento di %zu repository (%s). Data ultimo controllo: %s", state.count, REPOS_LIST_FILE, tempBuffer);
         }

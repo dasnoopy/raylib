@@ -1,12 +1,12 @@
-https://github.com/dasnoopy/raylib.git 295b026e32db7377eaaee74d05e81fa4f0ef4e35
+https://github.com/dasnoopy/raylib.git 6968cc1fbc75a5c30a9def168faf52e30a0ffb74
 https://github.com/wingedpanther/cleanmytv.git b44239fb39d4870a23fa2fdeb26d774cc4145162
 https://github.com/mierak/rmpc.git 14097207ccb23eb2324063e7c1507f769993cbc4
 https://github.com/ztrahmet/rounded-window-corners.git 8f9821149815cf54f3f7763e186d5c7acdacf2fb
-https://github.com/alainm23/planify.git 2d670d8d2a9d47f6b42b77d9928f8993d234a317
+https://github.com/alainm23/planify.git 0a84639047197f63fd4edfa7c96925b6ed2e5a26
 https://github.com/amit9838/mousam.git 97b81b8585e2a505b48ae362431737e88fe1d9d3
 https://codeberg.org/ckruse/Gitte.git 7aed4ec05563e110856478453cfc1103cbc5fbfa
 https://gitlab.gnome.org/GNOME/meld.git 35d616499dfbf00059b442399b22ea1ebddaea89
-https://github.com/tanaybhomia/Whisp.git 066b0750415d0a67cb448d2f98512f01b157410c
+https://github.com/tanaybhomia/Whisp.git 9e70b673d286808ad7838ac9db27d7988f0da28c
 https://github.com/pdfarranger/pdfarranger.git ee35719b6ee68537c098858e693264e803e82c87
 https://codeberg.org/haydn/typesetter 3561f6fcd2ab27da674cd88ea10b2e574fce1639
 https://gitlab.gnome.org/World/Shortwave.git 95d5ac515dc7754f18c2fa6c36873ec040db87fd
