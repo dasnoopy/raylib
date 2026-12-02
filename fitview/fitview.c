@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.2.4"
+#define TOOL_VERSION            "3.3.0"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -49,13 +49,19 @@
 // Epoca Garmin in formato timestamp Unix (31 Dicembre 1989 00:00:00 UTC)
 #define GARMIN_TIME_OFFSET 631065600
 
+//  calcolo salita discesa
+#define FINESTRA_MEDIA_ALT 5      // Media mobile su 5 secondi per pulire il barometro
+#define PASSO_VALUTAZIONE_M 25.0  // Calcola la pendenza ogni 25 metri percorsi
+#define SOGLIA_PENDENZA 0.015     // 1.5% di pendenza minima per considerare salita/discesa
+
+
 // window size (16:9)
 const int screenWidth = 1184; 
 const int screenHeight = 736;
 
-Rectangle dataRect  = { 8,32,340,295};     // top/left
+Rectangle dataRect  = { 8,32,340,338};     // top/left
 Rectangle mapRect   = { 354,8.0,822,492};  // top/right
-Rectangle filesRect = { 8,333,340,369}; // bottom/left
+Rectangle filesRect = { 8,375,340,327}; // bottom/left
 Rectangle chartRect = { 354,506,822,196};  // bottom/right
 
 const int fntSize = 16;
@@ -128,6 +134,9 @@ typedef struct {
     double maxTemp;
     double altAvg;
     double altMax;
+    double distSalita;
+    double distDiscesa;
+    double distPianura;
 } trackData;
 
 int numRecord;
@@ -169,7 +178,7 @@ char fName[MAX_NAME] = "";
 int selectedIndex = 0;
 int rowHeight = 21;
 int visibleRows;
-int maxRows = 16;
+int maxRows = 14;
 int scrollOffset = 0;     // primo file visualizzato
 bool isTrackLoaded = false;
 bool btnQuit = false;
@@ -222,7 +231,6 @@ static bool workerRunning = true;
 /* -----------------------------------------------------------------------------
                         Function declaration
 ----------------------------------------------------------------------------- */
-
 static void DrawOutlinedText(const char *text, int posX, int posY, int fontSize, Color textColor, Color outlineColor);
 static void FormatDistanceLabel(double meters, char *buf, size_t bufSize);
 void DrawGPXSeeScaleBar(double latitude, int zoom, int posX, int posY, int fixedWidthPx);
@@ -640,8 +648,8 @@ while (!WindowShouldClose())
 
             if (isTrackLoaded) {
                     // 2. Disegna la traccia GPS (anch'essa traslata di mapRect.x / mapRect.y e tagliata ai bordi)
-                        int step=40 + (MAX_ZOOM-zoom) * 8;
                         double prevX, prevY;
+                        double pointX, pointY;
                         //punto GPS iniziale
                         LatLonToWorldPixel(puntiGps[1].lat, puntiGps[1].lon, zoom, &prevX, &prevY);
                         Vector2 pPrev = { mapRect.x + (float)(prevX - topLeftWorldX), mapRect.y + (float)(prevY - topLeftWorldY)};
@@ -654,28 +662,19 @@ while (!WindowShouldClose())
                             pPrev = pNext;
                         }
 
-                         if (showKM && zoom > 11) {
-                            for (int i = 0; i < numPointRec - 1; i+= step) {
-                                // disegna label KM : KEY_K
-                                double labelX, labelY;
-                                LatLonToWorldPixel(puntiGps[i + 1].lat, puntiGps[i + 1].lon, zoom, &labelX, &labelY);
-                                Vector2 pLabel = { mapRect.x + (float)(labelX - topLeftWorldX), mapRect.y + (float)(labelY - topLeftWorldY) };
-
-                                snprintf(tempBuffer, sizeof(tempBuffer), " %0.1f", puntiGps[i].dist);
-                                Vector2 labelPos = MeasureTextEx(boldFont, tempBuffer, boldFont.baseSize, 0);
-                                DrawRectangleRounded((Rectangle){pLabel.x,pLabel.y ,labelPos.x,labelPos.y+1},0.36f,4,Fade(BLUE, 0.90f));
-                                DrawRectangleRoundedLinesEx((Rectangle){pLabel.x,pLabel.y, labelPos.x,labelPos.y+1},0.36f,4,1.5f,WHITE);
-                                DrawTextEx(textFont, tempBuffer, pLabel, (float)textFont.baseSize, 0,WHITE);
-                            }
-                        }   
-
                         // punto/posizione sulla traccia che scorre in base alla posizione del mouse sul grafico altimetria/velocita
-                        double pointX, pointY;
+                        snprintf(tempBuffer, sizeof(tempBuffer), " %0.2f", puntiGps[selectedPointIdx].dist);
+                        Vector2 labelPos = MeasureTextEx(boldFont, tempBuffer, boldFont.baseSize, 0);
                         LatLonToWorldPixel(puntiGps[selectedPointIdx].lat, puntiGps[selectedPointIdx].lon, zoom, &pointX, &pointY);
                         Vector2 pPoint = { mapRect.x + (float)(pointX - topLeftWorldX), mapRect.y + (float)(pointY - topLeftWorldY)};
                         Vector2 posOrigin = {gpsIcon.width -(gpsIcon.width/2), gpsIcon.height-(gpsIcon.height/2)};
                         DrawTexturePro(gpsIcon, (Rectangle){ 0, 0, gpsIcon.width, gpsIcon.height }, (Rectangle){ pPoint.x, pPoint.y, 16, 16 },  posOrigin, 0.0f, YELLOW );
-
+                        // disegna etichetta Km solo da un certo valore di zoom in poi
+                        if (showKM && zoom > 10) {
+                            DrawRectangleRounded((Rectangle){pPoint.x + 8,pPoint.y ,labelPos.x,labelPos.y+1},0.36f,4,Fade(BLUE, 0.90f));
+                            DrawRectangleRoundedLinesEx((Rectangle){pPoint.x + 8,pPoint.y, labelPos.x,labelPos.y+1},0.36f,4,1.5f,WHITE);
+                            DrawTextEx(textFont, tempBuffer, (Vector2){pPoint.x + 8,pPoint.y}, (float)textFont.baseSize, 0,WHITE);
+                        }
 
                     //start traccia con bandierina
                     LatLonToWorldPixel(puntiGps[1].lat, puntiGps[1].lon, zoom, &pointX, &pointY);
@@ -765,6 +764,15 @@ while (!WindowShouldClose())
 
                 DrawTextEx(textFont,"Altitudine massima:",(Vector2){dataRect.x+8,dataRect.y + 272},(float)textFont.baseSize,0,currentTheme.fgColor);
                 DrawTextEx(boldFont,TextFormat("%.1f metri",infoTraccia.altMax) ,(Vector2){dataRect.x + 208, dataRect.y + 272},(float)boldFont.baseSize,0,currentTheme.fgColor);
+
+                DrawTextEx(textFont,"Salita totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 288},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distSalita) ,(Vector2){dataRect.x + 208, dataRect.y + 288},(float)boldFont.baseSize,0,currentTheme.fgColor);
+
+                DrawTextEx(textFont,"Discesa totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 304},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distDiscesa) ,(Vector2){dataRect.x + 208, dataRect.y + 304},(float)boldFont.baseSize,0,currentTheme.fgColor);
+
+                DrawTextEx(textFont,"Pianura totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 320},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distPianura) ,(Vector2){dataRect.x + 208, dataRect.y + 320},(float)boldFont.baseSize,0,currentTheme.fgColor);
             } 
             else
              DrawTextEx(subTitleFont,"Seleziona un file dalla lista...",(Vector2){dataRect.x + 28, (dataRect.y + 8)},(float)subTitleFont.baseSize,0,currentTheme.gridColor);
@@ -1039,8 +1047,8 @@ int decodeFit(char* fileName) {
                                 // 4. Altitudine
                                 if (record->altitude != FIT_UINT16_INVALID) alt = ((double)record->altitude / 5.0) - 500.0;
                                 
-                                // 5. Distanza percorsa accumulata
-                                if (record->distance != FIT_UINT32_INVALID) dist = (double)record->distance / 100.0 / 1000.0;
+                                // 5. Distanza percorsa accumulata (lettura originale in cm : /100 converti in metri /1000 converti in km)
+                                if (record->distance != FIT_UINT32_INVALID) dist = (double)record->distance / 100.0 / 1000;
                                 
                                 // 6. Velocità istantanea
                                 if (record->enhanced_speed != FIT_UINT32_INVALID) vel = ((double)record->enhanced_speed/ 1000.0) * 3.6;
@@ -1127,6 +1135,81 @@ int decodeFit(char* fileName) {
       printf("\n");
    }
    fclose(file);
+
+    // Variabili per il filtro a media mobile sull'altitudine
+    double alt_buffer[FINESTRA_MEDIA_ALT] = {0};
+    int alt_count = 0;
+    int alt_idx = 0;
+
+    // Variabili di stato per il calcolo delle distanze
+    double ref_dist = -1.0;
+    double ref_alt = 0.0;
+
+    double dist_salita = 0.0;
+    double dist_discesa = 0.0;
+    double dist_pianura = 0.0;
+    double totale_dist = 0.0;
+    double curr_dist = -1.0;
+    double curr_alt = -9999.0;
+
+    for (int i = 0; i < numPointRec; i++) {
+
+                curr_dist = puntiGps[i].dist;
+                curr_alt = puntiGps[i].alt;
+
+
+                // Se abbiamo sia distanza che altitudine valide per questo secondo
+                if (curr_dist >= 0.0 && curr_alt > -9000.0) {
+                    totale_dist = curr_dist;
+
+                    // Aggiorna la media mobile dell'altitudine
+                    alt_buffer[alt_idx] = curr_alt;
+                    alt_idx = (alt_idx + 1) % FINESTRA_MEDIA_ALT;
+                    if (alt_count < FINESTRA_MEDIA_ALT) alt_count++;
+
+                    double alt_filtrata = 0.0;
+                    for (int k = 0; k < alt_count; k++) alt_filtrata += alt_buffer[k];
+                    alt_filtrata /= alt_count;
+
+                    // Inizializza il primo punto di riferimento
+                    if (ref_dist < 0.0) {
+                        ref_dist = curr_dist;
+                        ref_alt = alt_filtrata;
+                    } else {
+                        double delta_dist = (curr_dist - ref_dist) * 1000.0; // riconverti su scala metri
+                        // Valuta il segmento solo quando abbiamo percorso almeno PASSO_VALUTAZIONE_M
+                        if (delta_dist >= PASSO_VALUTAZIONE_M) {
+                            double delta_alt = alt_filtrata - ref_alt;
+                            double pendenza = delta_alt / delta_dist;
+
+                            if (pendenza > SOGLIA_PENDENZA) {
+                                dist_salita += delta_dist;
+                            } else if (pendenza < -SOGLIA_PENDENZA) {
+                                dist_discesa += delta_dist;
+                            } else {
+                                dist_pianura += delta_dist;
+                            }
+                            ref_dist = curr_dist;
+                            ref_alt = alt_filtrata;
+                        }
+                    }
+            }
+        }
+
+    // Aggiunge l'eventuale ultimo micro-segmento rimanente alla pianura
+    if (ref_dist >= 0.0 && totale_dist > ref_dist) {
+        dist_pianura += (totale_dist - ref_dist);
+    }
+
+    // printf("--- RISULTATI ANALISI PERCORSO ---\n");
+    // printf("Distanza Totale : %.2f km\n", totale_dist);
+    // printf("Salita          : %.2f km\n", dist_salita / 1000.0);
+    // printf("Discesa         : %.2f km\n", dist_discesa / 1000.0);
+    // printf("Pianura         : %.2f km\n", dist_pianura / 1000.0);
+
+    infoTraccia.distSalita = dist_salita / 1000.0;
+    infoTraccia.distDiscesa = dist_discesa / 1000.0;
+    infoTraccia.distPianura = dist_pianura / 1000.0;
    return 0;
 }
 
