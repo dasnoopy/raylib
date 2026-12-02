@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.3.2"
+#define TOOL_VERSION            "3.3.4"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -67,7 +67,7 @@ Rectangle chartRect = { 354,506,822,196};  // bottom/right
 const int fntSize = 16;
 char tempBuffer[64];
 bool showKM=false;
-bool isDarkMode = false;
+bool isDarkMode = true;
 double centerLat;
 
 typedef struct {
@@ -714,62 +714,62 @@ while (!WindowShouldClose())
                 Vector2 headerPos = MeasureTextEx(titleFont, splitStr[0], titleFont.baseSize, 0);
                 DrawTextEx(titleFont,TextFormat("%s", splitStr[0]) ,(Vector2){dataRect.x + (dataRect.width - headerPos.x)/2, dataRect.y+2},(float)titleFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Ora inizio attività:",(Vector2){dataRect.x+8,dataRect.y +48},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%s",splitStr[1]) ,(Vector2){dataRect.x + 204, dataRect.y+48},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Ora inizio attività:",(Vector2){dataRect.x+8,dataRect.y +46},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%s",splitStr[1]) ,(Vector2){dataRect.x + 204, dataRect.y+46},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
                 splitStr = TextSplit(infoTraccia.data_fine, '/' , &count); 
-                DrawTextEx(textFont,"Ora fine attività:",(Vector2){dataRect.x+8,dataRect.y + 64},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%s",splitStr[1]) ,(Vector2){dataRect.x + 204, dataRect.y + 64},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Ora fine attività:",(Vector2){dataRect.x+8,dataRect.y + 62},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%s",splitStr[1]) ,(Vector2){dataRect.x + 204, dataRect.y + 62},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
                 getTimeFromMinute(infoTraccia.minMov);
-                DrawTextEx(textFont,"Tempo in movimento:",(Vector2){dataRect.x+8,dataRect.y + 80},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%s",tempBuffer) ,(Vector2){dataRect.x + 208, dataRect.y + 80},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Tempo in movimento:",(Vector2){dataRect.x+8,dataRect.y + 78},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%s",tempBuffer) ,(Vector2){dataRect.x + 208, dataRect.y + 78},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
                 getTimeFromMinute(infoTraccia.minTot);
-                DrawTextEx(textFont,"Tempo totale sessione:",(Vector2){dataRect.x+8,dataRect.y + 96},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%s",tempBuffer) ,(Vector2){dataRect.x + 208, dataRect.y + 96},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Tempo totale sessione:",(Vector2){dataRect.x+8,dataRect.y + 94},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%s",tempBuffer) ,(Vector2){dataRect.x + 208, dataRect.y + 94},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Distanza totale:",(Vector2){dataRect.x+8,dataRect.y + 112},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.disTot) ,(Vector2){dataRect.x + 208, dataRect.y + 112},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Distanza totale:",(Vector2){dataRect.x+8,dataRect.y + 110},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.disTot) ,(Vector2){dataRect.x + 208, dataRect.y + 110},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Velocità media:",(Vector2){dataRect.x+8,dataRect.y + 128},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.1f km/h",infoTraccia.avgSpd) ,(Vector2){dataRect.x + 208, dataRect.y + 128},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Velocità media:",(Vector2){dataRect.x+8,dataRect.y + 126},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.1f km/h",infoTraccia.avgSpd) ,(Vector2){dataRect.x + 208, dataRect.y + 126},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Velocità massima:",(Vector2){dataRect.x+8,dataRect.y + 144},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.1f km/h",infoTraccia.maxSpd) ,(Vector2){dataRect.x + 208, dataRect.y + 144},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Velocità massima:",(Vector2){dataRect.x+8,dataRect.y + 142},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.1f km/h",infoTraccia.maxSpd) ,(Vector2){dataRect.x + 208, dataRect.y + 142},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Dislivello positivo (salita):",(Vector2){dataRect.x+8,dataRect.y + 160},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.f metri",infoTraccia.altPos) ,(Vector2){dataRect.x + 208, dataRect.y + 160},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Dislivello positivo (salita):",(Vector2){dataRect.x+8,dataRect.y + 158},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.f metri",infoTraccia.altPos) ,(Vector2){dataRect.x + 208, dataRect.y + 158},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Dislivello negativo (discesa):",(Vector2){dataRect.x+8,dataRect.y + 176},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.f metri",infoTraccia.altNeg) ,(Vector2){dataRect.x + 208, dataRect.y + 176},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Dislivello negativo (discesa):",(Vector2){dataRect.x+8,dataRect.y + 174},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.f metri",infoTraccia.altNeg) ,(Vector2){dataRect.x + 208, dataRect.y + 174},(float)boldFont.baseSize,0,currentTheme.fgColor);
                 
-                DrawTextEx(textFont,"Calorie consumate:",(Vector2){dataRect.x+8,dataRect.y + 192},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.f kcal",infoTraccia.calorie) ,(Vector2){dataRect.x + 208, dataRect.y + 192},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Calorie consumate:",(Vector2){dataRect.x+8,dataRect.y + 190},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.f kcal",infoTraccia.calorie) ,(Vector2){dataRect.x + 208, dataRect.y + 190},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Temperatura media:",(Vector2){dataRect.x+8,dataRect.y + 208},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.f° C.",infoTraccia.avgTemp) ,(Vector2){dataRect.x + 208, dataRect.y + 208},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Temperatura media:",(Vector2){dataRect.x+8,dataRect.y + 206},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.f° C.",infoTraccia.avgTemp) ,(Vector2){dataRect.x + 208, dataRect.y + 206},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Temperatura massima:",(Vector2){dataRect.x+8,dataRect.y + 224},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.f° C.",infoTraccia.maxTemp) ,(Vector2){dataRect.x + 208, dataRect.y + 224},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Temperatura massima:",(Vector2){dataRect.x+8,dataRect.y + 222},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.f° C.",infoTraccia.maxTemp) ,(Vector2){dataRect.x + 208, dataRect.y + 222},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Altitudine di partenza:",(Vector2){dataRect.x+8,dataRect.y + 240},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.1f metri",puntiGps[0].alt) ,(Vector2){dataRect.x + 208, dataRect.y + 240},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Altitudine di partenza:",(Vector2){dataRect.x+8,dataRect.y + 238},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.1f metri",puntiGps[0].alt) ,(Vector2){dataRect.x + 208, dataRect.y + 238},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Altitudine media:",(Vector2){dataRect.x+8,dataRect.y + 256},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.1f metri",infoTraccia.altAvg) ,(Vector2){dataRect.x + 208, dataRect.y + 256},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Altitudine media:",(Vector2){dataRect.x+8,dataRect.y + 254},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.1f metri",infoTraccia.altAvg) ,(Vector2){dataRect.x + 208, dataRect.y + 254},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Altitudine massima:",(Vector2){dataRect.x+8,dataRect.y + 272},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.1f metri",infoTraccia.altMax) ,(Vector2){dataRect.x + 208, dataRect.y + 272},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Altitudine massima:",(Vector2){dataRect.x+8,dataRect.y + 270},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.1f metri",infoTraccia.altMax) ,(Vector2){dataRect.x + 208, dataRect.y + 270},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Salita totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 288},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distSalita) ,(Vector2){dataRect.x + 208, dataRect.y + 288},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Salita totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 286},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distSalita) ,(Vector2){dataRect.x + 208, dataRect.y + 286},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Discesa totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 304},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distDiscesa) ,(Vector2){dataRect.x + 208, dataRect.y + 304},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Discesa totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 302},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distDiscesa) ,(Vector2){dataRect.x + 208, dataRect.y + 302},(float)boldFont.baseSize,0,currentTheme.fgColor);
 
-                DrawTextEx(textFont,"Pianura totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 320},(float)textFont.baseSize,0,currentTheme.fgColor);
-                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distPianura) ,(Vector2){dataRect.x + 208, dataRect.y + 320},(float)boldFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(textFont,"Pianura totale (stimata):",(Vector2){dataRect.x+8,dataRect.y + 318},(float)textFont.baseSize,0,currentTheme.fgColor);
+                DrawTextEx(boldFont,TextFormat("%.2f km",infoTraccia.distPianura) ,(Vector2){dataRect.x + 208, dataRect.y + 318},(float)boldFont.baseSize,0,currentTheme.fgColor);
             } 
             else
              DrawTextEx(subTitleFont,"Seleziona un file dalla lista...",(Vector2){dataRect.x + 28, (dataRect.y + 8)},(float)subTitleFont.baseSize,0,currentTheme.gridColor);
@@ -2071,7 +2071,7 @@ void DrawDistanceMarkers(const gpsPoints *points, int pointCount, int mapZoom, i
                 int textWidth = MeasureText(label, 10);
                 Rectangle badge = { markerPos.x , markerPos.y , textWidth + 8, 14 };
                 
-                DrawRectangleRec(badge, Fade(BLUE, 0.88f));
+                DrawRectangleRec(badge, Fade(MAROON, 0.88f));
                 DrawRectangleLinesEx(badge,1,WHITE);
                 DrawText(label, badge.x + 4 , badge.y + 3, 10,WHITE);
 

@@ -30,7 +30,7 @@
 #define LONGITUDINE "10.9105"
 
 // some custom colors
-const Color accentColor = CLITERAL(Color){133, 208, 211, 255}; 
+const Color accentColor = CLITERAL(Color){10, 20, 30, 255}; 
 const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
 const Color secondaryColor = CLITERAL(Color){218, 227, 227, 255};
 const Color borderColor = CLITERAL(Color){149, 165, 166, 255};
@@ -296,7 +296,7 @@ const char* DirezioneVento(int gradi) {
 }
 
 int main(void) {
-    const int screenWidth = 300;
+    const int screenWidth = 320;
     const int screenHeight = 400;
     const  Vector2 center = {(screenWidth/2), (screenHeight/2)};
 
@@ -345,6 +345,9 @@ int main(void) {
             break;
         case 3:
             image = LoadImage("assets/wcode_03.png");
+            break;
+        case 45:
+            image = LoadImage("assets/wcode_45d.png");
             break;
         default:
             image = LoadImage("assets/open-meteo.png");
@@ -403,37 +406,37 @@ while (!WindowShouldClose()) {
     BeginDrawing();
         ClearBackground (bgColor);
         DrawTexture(weatherTex, 0, 0, WHITE);
-        DrawRectangleLinesEx((Rectangle){0,0,screenWidth,screenHeight},4,bgColor);
+        //DrawRectangleLinesEx((Rectangle){0,0,screenWidth,screenHeight},4,bgColor);
 
-        DrawText(TextFormat("%s",meteo.orario_aggiornamento),212,screenHeight-16,10,LIGHTGRAY);
-        DrawText(TextFormat("next update in: %02dmin %02dsec", m,s),6,screenHeight-16,10,LIGHTGRAY);
+        DrawText(TextFormat("OMW: %s",meteo.orario_aggiornamento),200,screenHeight-16,10,accentColor);
+        DrawText(TextFormat("next update in: %02dmin %02dsec", m,s),6,screenHeight-16,10,accentColor);
 
         // Località
         snprintf(tempStr, 32, "%s", NOME_CITTA);
         Vector2 cityPos = MeasureTextEx(secFont, tempStr,(float)secFont.baseSize,0);
-        DrawTextEx(secFont,tempStr, (Vector2){screenWidth-cityPos.x-8 ,center.y-192}, (float)secFont.baseSize,0, Fade(textColor,0.72f));
+        DrawTextEx(secFont,tempStr, (Vector2){screenWidth-cityPos.x-8 ,center.y-194}, (float)secFont.baseSize,0, textColor);
 
 
         if (meteo.valido) {
-
+            // temperatura
             snprintf(tempStr, 32, "%.1f° c", meteo.temp);
             Vector2 tempPos = MeasureTextEx(priFont,tempStr,(float)priFont.baseSize,-2);
-            DrawTextEx(priFont,tempStr, (Vector2){screenWidth-tempPos.x-8,center.y-172}, (float)priFont.baseSize,-2, textColor);
+            DrawTextEx(priFont,tempStr, (Vector2){screenWidth-tempPos.x-8,center.y-178}, (float)priFont.baseSize,-2, textColor);
 
             // Descrizione condizioni
             snprintf(tempStr, 32, "%s", DescrizioneMeteo(meteo.codice_meteo));
             Vector2 condPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,0);
-            DrawTextEx(secFont,tempStr, (Vector2){screenWidth-condPos.x-8,center.y-48}, (float)secFont.baseSize,0, Fade(textColor,0.72f));
+            DrawTextEx(secFont,tempStr, (Vector2){screenWidth-condPos.x-8,center.y-46}, (float)secFont.baseSize,0, textColor);
 
             // Umidita relativa
             snprintf(detStr, 64, "Umidità relativa: %d%%", meteo.umidita );
             Vector2 humPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            DrawTextEx(terFont, detStr, (Vector2){screenWidth-humPos.x-8, center.y -16}, (float)terFont.baseSize,0, primaryColor);
+            DrawTextEx(terFont, detStr, (Vector2){screenWidth-humPos.x-8, center.y - 18}, (float)terFont.baseSize,0, primaryColor);
         
             // vento e direzione
             snprintf(detStr, 64, "Vento: %.1f km/h da %s", meteo.vento, DirezioneVento(meteo.direzione_vento));
             Vector2 windPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            DrawTextEx(terFont, detStr, (Vector2){screenWidth-windPos.x-8, center.y + 6}, (float)terFont.baseSize,0, primaryColor);
+            DrawTextEx(terFont, detStr, (Vector2){screenWidth-windPos.x-8, center.y +2}, (float)terFont.baseSize,0, primaryColor);
 
         } else {
             DrawText(meteo.errore, 25, 70, 20, RED);
