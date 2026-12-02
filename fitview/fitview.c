@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.3.0"
+#define TOOL_VERSION            "3.3.2"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -260,6 +260,8 @@ static void *DownloadWorker(void *arg);
 static Texture2D *FindTileInRamOnly(int z, int x, int y, unsigned long currentFrame);
 static Texture2D *GetTileTexture(int z, int x, int y, unsigned long currentFrame);
 static bool DrawFallbackTile(int z, int tx, int ty, float screenX, float screenY, unsigned long currentFrame);
+double GetStepKmPerZoom(int mapZoom);
+void DrawDistanceMarkers(const gpsPoints *points, int pointCount, int mapZoom, int topLeftX, int topLeftY);
 
 int main (void)
 {
@@ -647,34 +649,29 @@ while (!WindowShouldClose())
                 DrawText("-",zoomDown.x+8,zoomDown.y+5,20,WHITE);
 
             if (isTrackLoaded) {
-                    // 2. Disegna la traccia GPS (anch'essa traslata di mapRect.x / mapRect.y e tagliata ai bordi)
-                        double prevX, prevY;
-                        double pointX, pointY;
-                        //punto GPS iniziale
-                        LatLonToWorldPixel(puntiGps[1].lat, puntiGps[1].lon, zoom, &prevX, &prevY);
-                        Vector2 pPrev = { mapRect.x + (float)(prevX - topLeftWorldX), mapRect.y + (float)(prevY - topLeftWorldY)};
-                        // punti GPS successivi
-                        for (int i = 1; i < numPointRec-1 ; i++) {
-                            double nextX, nextY;
-                            LatLonToWorldPixel(puntiGps[i + 1].lat, puntiGps[i + 1].lon, zoom, &nextX, &nextY);
-                            Vector2 pNext = { mapRect.x + (float)(nextX - topLeftWorldX), mapRect.y + (float)(nextY - topLeftWorldY) };
-                            DrawLineEx(pPrev, pNext, spessoreLinea, DARKBLUE);
-                            pPrev = pNext;
-                        }
+                // 2. Disegna la traccia GPS (anch'essa traslata di mapRect.x / mapRect.y e tagliata ai bordi)
+                    double prevX, prevY;
+                    double pointX, pointY;
+                    //punto GPS iniziale
+                    LatLonToWorldPixel(puntiGps[1].lat, puntiGps[1].lon, zoom, &prevX, &prevY);
+                    Vector2 pPrev = { mapRect.x + (float)(prevX - topLeftWorldX), mapRect.y + (float)(prevY - topLeftWorldY)};
+                    // punti GPS successivi
+                    for (int i = 1; i < numPointRec-1 ; i++) {
+                        double nextX, nextY;
+                        LatLonToWorldPixel(puntiGps[i + 1].lat, puntiGps[i + 1].lon, zoom, &nextX, &nextY);
+                        Vector2 pNext = { mapRect.x + (float)(nextX - topLeftWorldX), mapRect.y + (float)(nextY - topLeftWorldY) };
+                        DrawLineEx(pPrev, pNext, spessoreLinea, DARKBLUE);
+                        pPrev = pNext;
+                    }
 
-                        // punto/posizione sulla traccia che scorre in base alla posizione del mouse sul grafico altimetria/velocita
-                        snprintf(tempBuffer, sizeof(tempBuffer), " %0.2f", puntiGps[selectedPointIdx].dist);
-                        Vector2 labelPos = MeasureTextEx(boldFont, tempBuffer, boldFont.baseSize, 0);
-                        LatLonToWorldPixel(puntiGps[selectedPointIdx].lat, puntiGps[selectedPointIdx].lon, zoom, &pointX, &pointY);
-                        Vector2 pPoint = { mapRect.x + (float)(pointX - topLeftWorldX), mapRect.y + (float)(pointY - topLeftWorldY)};
-                        Vector2 posOrigin = {gpsIcon.width -(gpsIcon.width/2), gpsIcon.height-(gpsIcon.height/2)};
-                        DrawTexturePro(gpsIcon, (Rectangle){ 0, 0, gpsIcon.width, gpsIcon.height }, (Rectangle){ pPoint.x, pPoint.y, 16, 16 },  posOrigin, 0.0f, YELLOW );
-                        // disegna etichetta Km solo da un certo valore di zoom in poi
-                        if (showKM && zoom > 10) {
-                            DrawRectangleRounded((Rectangle){pPoint.x + 8,pPoint.y ,labelPos.x,labelPos.y+1},0.36f,4,Fade(BLUE, 0.90f));
-                            DrawRectangleRoundedLinesEx((Rectangle){pPoint.x + 8,pPoint.y, labelPos.x,labelPos.y+1},0.36f,4,1.5f,WHITE);
-                            DrawTextEx(textFont, tempBuffer, (Vector2){pPoint.x + 8,pPoint.y}, (float)textFont.baseSize, 0,WHITE);
-                        }
+                    // punto/posizione sulla traccia che scorre in base alla posizione del mouse sul grafico altimetria/velocita
+                    LatLonToWorldPixel(puntiGps[selectedPointIdx].lat, puntiGps[selectedPointIdx].lon, zoom, &pointX, &pointY);
+                    Vector2 pPoint = { mapRect.x + (float)(pointX - topLeftWorldX), mapRect.y + (float)(pointY - topLeftWorldY)};
+                    Vector2 posOrigin = {gpsIcon.width -(gpsIcon.width/2), gpsIcon.height-(gpsIcon.height/2)};
+                    DrawTexturePro(gpsIcon, (Rectangle){ 0, 0, gpsIcon.width, gpsIcon.height }, (Rectangle){ pPoint.x, pPoint.y, 16, 16 },  posOrigin, 0.0f, YELLOW );
+
+                    // disegna etichetta Km solo da un certo valore di zoom in poi
+                    if ((zoom > 10) && showKM) DrawDistanceMarkers(puntiGps, numPointRec, zoom, topLeftWorldX,topLeftWorldY);
 
                     //start traccia con bandierina
                     LatLonToWorldPixel(puntiGps[1].lat, puntiGps[1].lon, zoom, &pointX, &pointY);
@@ -2027,4 +2024,60 @@ void DrawGPXSeeScaleBar(double latitude, int zoom, int posX, int posY, int fixed
     // Valore finale allineato a destra
     int endTextW = MeasureText(endLabel, fontSize);
     DrawOutlinedText(endLabel, posX + fixedWidthPx - endTextW, textY, fontSize, BLACK, WHITE);
+}
+
+double GetStepKmPerZoom(int mapZoom) {
+    if (mapZoom >= 15) return 0.5;  // Ogni 500 metri
+    if (mapZoom >= 13) return 1.0;  // Ogni 1 km
+    if (mapZoom >= 11) return 5.0;  // Ogni 5 km
+    if (mapZoom >= 9)  return 10.0; // Ogni 10 km
+    return 25.0;                    // Ogni 25 km per zoom molto lontani
+}
+
+void DrawDistanceMarkers(const gpsPoints *points, int pointCount, int mapZoom, int topLeftX, int topLeftY) {
+    if (pointCount < 2) return;
+    double pointX, pointY;
+    double stepKm = GetStepKmPerZoom(mapZoom);
+    double targetKm = stepKm; // Partiamo dal primo step (es. 1.0 km, saltando lo 0)
+
+    for (int i = 1; i < pointCount; i++) {
+        double prevDist = points[i - 1].dist;
+        double currDist = points[i].dist;
+
+        // Usiamo un while nel caso un singolo segmento lungo superi più step contemporaneamente
+        while (currDist >= targetKm) {
+            // Calcola la percentuale (t tra 0.0 e 1.0) in cui cade targetKm nel segmento
+            double segmentLength = currDist - prevDist;
+            float t = (segmentLength > 0.0) ? (float)((targetKm - prevDist) / segmentLength) : 0.0f;
+
+            // Converti i due punti GPS in coordinate pixel sullo schermo
+            LatLonToWorldPixel(points[i - 1].lat, points[i - 1].lon, mapZoom, &pointX, &pointY);
+            Vector2 p1 = { mapRect.x + (float)(pointX - topLeftX), mapRect.y + (float)(pointY - topLeftY)};
+            
+            LatLonToWorldPixel(points[i].lat, points[i].lon, mapZoom, &pointX, &pointY);
+            Vector2 p2 = { mapRect.x + (float)(pointX - topLeftX), mapRect.y + (float)(pointY - topLeftY )};
+            
+            // Trova il punto esatto sul segmento
+            Vector2 markerPos = Vector2Lerp(p1, p2, t);
+
+            // Disegna solo se il punto è visibile nello schermo (frustum culling base)
+            if (markerPos.x >= mapRect.x && markerPos.x <= (mapRect.x + mapRect.width) - 16 && 
+                markerPos.y >= mapRect.y && markerPos.y <= (mapRect.y + mapRect.height) - 16) {
+                
+                char label[16];
+                if (stepKm < 1.0) snprintf(label, sizeof(label), "%.1f", targetKm);
+                else snprintf(label, sizeof(label), "%.0f", targetKm);
+
+                int textWidth = MeasureText(label, 10);
+                Rectangle badge = { markerPos.x , markerPos.y , textWidth + 8, 14 };
+                
+                DrawRectangleRec(badge, Fade(BLUE, 0.88f));
+                DrawRectangleLinesEx(badge,1,WHITE);
+                DrawText(label, badge.x + 4 , badge.y + 3, 10,WHITE);
+
+            }
+
+            targetKm += stepKm;
+        }
+    }
 }
