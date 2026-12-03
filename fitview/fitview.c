@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.3.4"
+#define TOOL_VERSION            "3.3.6"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -67,7 +67,7 @@ Rectangle chartRect = { 354,506,822,196};  // bottom/right
 const int fntSize = 16;
 char tempBuffer[64];
 bool showKM=false;
-bool isDarkMode = true;
+bool isDarkMode = false;
 double centerLat;
 
 typedef struct {
@@ -80,7 +80,7 @@ typedef struct {
 } colorTheme;
 
 static const colorTheme lightTheme = {
-    .accentColor = (Color){94, 129, 172, 255}, 
+    .accentColor = (Color){12, 161, 166, 255}, 
     .fgColor = (Color){55, 65, 70, 255},
     .bgColor = (Color){218, 227, 227, 255},
     .borderColor = (Color){76, 86, 106, 255},
@@ -89,7 +89,7 @@ static const colorTheme lightTheme = {
 };
 
 static const colorTheme darkTheme = {
-    .accentColor = (Color){208, 135, 112, 255}, 
+    .accentColor = (Color){242, 103, 39, 255}, 
     .fgColor = (Color){216, 222, 233, 255},
     .bgColor = (Color){50, 55, 66, 255},
     .borderColor = (Color){116, 122, 133, 255},

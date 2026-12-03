@@ -1,0 +1,13 @@
+[Desktop Entry]
+Name=meteoman
+GenericName=Meteo Manager
+Type=Application
+Version=1.0
+Comment=A simple openMeteo weather C99+Raylib app
+Path=/home/andrea/Projects/raylib/meteoman
+Exec=/home/andrea/Projects/raylib/meteoman/meteoman
+Icon=/home/andrea/Projects/raylib/meteoman/meteoman.svg
+Terminal=false
+StartupNotify=false
+X-Desktop-File-Install-Version=0.28
+
