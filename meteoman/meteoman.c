@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "0.9.5"
+#define TOOL_VERSION            "0.9.7"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -39,8 +39,8 @@ static bool iconLoaded[100] = { false };
 
 // some custom colors
 const Color accentColor = CLITERAL(Color){12, 161, 166, 255}; 
-const Color primaryColor = CLITERAL(Color){10, 20, 30, 255}; 
-const Color secondaryColor = CLITERAL(Color){236, 241, 241, 255};
+const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
+const Color secondaryColor = CLITERAL(Color){105, 110, 113, 255};
 const Color borderColor = CLITERAL(Color){149, 165, 166, 255};
 const Color bgColor = CLITERAL(Color){218, 227, 227, 255};
 
@@ -322,9 +322,9 @@ Texture2D WeatherTexture(int weatherCode, bool isDay) {
     if (weatherCode < 0 || weatherCode >= 100) weatherCode = 0;
 
     // Se la texture è già in VRAM, la restituisce subito
-    if (iconLoaded[weatherCode]) {
-        return iconCache[weatherCode];
-    }
+    // if (iconLoaded[weatherCode]) {
+    //     return iconCache[weatherCode];
+    // }
 
     // Costruisce il percorso nella cartella cache (es. ~/.cache/meteo/0_day.png)
     char path[512];
@@ -388,7 +388,7 @@ bool FormatDateShortIT(const char *isoDate, char *outBuffer, size_t bufferSize) 
     };
 
     // 5. Formatta in "DDD, DD"
-    int written = snprintf(outBuffer, bufferSize, "%s, %02d",
+    int written = snprintf(outBuffer, bufferSize, "%s %02d",
                            DAYS_IT[timeinfo.tm_wday], timeinfo.tm_mday);
 
     return (written > 0 && (size_t)written < bufferSize);
@@ -418,12 +418,16 @@ int main(void) {
 
     // Set UI style
     // Custom GUI font loading
-    Font priFont = LoadFontEx("fonts/TTChocolates-Thin.otf", 76, codepoints, glyphCount);
-    Font secFont = LoadFontEx("fonts/TTChocolates-Bold.otf", 24, codepoints, glyphCount);
-    Font textFont = LoadFontEx("fonts/DINPro-Regular.otf", 16, codepoints, glyphCount);
-    Font boldFont = LoadFontEx("fonts/PixelOperator-Bold.ttf", 16, codepoints, glyphCount);
-
+    Font priFont = LoadFontEx("fonts/ManropeV5-ExtraBold.otf", 72, codepoints, glyphCount);
+    Font pri2Font = LoadFontEx("fonts/ManropeV5-Bold.otf", 36, codepoints, glyphCount);
+    Font secFont = LoadFontEx("fonts/ManropeV5-Medium.otf", 24, codepoints, glyphCount);
+    Font terFont = LoadFontEx("fonts/SF-Mono-Regular.ttf", 16, codepoints, glyphCount);
     UnloadCodepoints(codepoints); 
+
+    SetTextureFilter(priFont.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(pri2Font.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(secFont.texture, TEXTURE_FILTER_BILINEAR);
+    SetTextureFilter(terFont.texture, TEXTURE_FILTER_BILINEAR);
 
     // Create framebuffer
     RenderTexture2D target = LoadRenderTexture(screenWidth, screenHeight);
@@ -436,13 +440,9 @@ int main(void) {
     char *tempStr = calloc(64, sizeof(char));
     char *detStr = calloc(64, sizeof(char));
 
-    // ora di avvio app
-    // time_t now = time (NULL);
-    // struct tm *t = localtime(&now);
-    // strftime(tmpBuffer, sizeof(tmpBuffer), "%d/%m/%Y %H:%M", t);
-    
+
     // countdown fino al prossimo quarto d'ora...
-    struct timespec ora_attuale, attesa;
+    struct timespec ora_attuale; //, attesa;
     long secondi_rimanenti;
     // Leggi l'orologio di sistema al primo avvio..
     clock_gettime(CLOCK_REALTIME, &ora_attuale);
@@ -460,12 +460,12 @@ while (!WindowShouldClose()) {
 //------------------------------------------------------------------------------
 //  Update
 //------------------------------------------------------------------------------
+    
+    // get frame time
+    // float deltaTime = GetFrameTime();
+
     // conto alla rovescia per l'update
         secondi_rimanenti = prossimo_target - ora_attuale.tv_sec;
-    // Dormi esattamente fino all'inizio del secondo successivo per restare allineato
-    // attesa.tv_sec = 0;
-    // attesa.tv_nsec = 1000000000L - ora_attuale.tv_nsec;
-    // nanosleep(&attesa, NULL);
 
     if (secondi_rimanenti <= 0) {
         // Azione allo scadere del tempo (minuto 00, 15, 30, 45)
@@ -486,6 +486,10 @@ while (!WindowShouldClose()) {
     // Position label
     Vector2 textPos = { 0, 0 };
 
+    
+            // ora di avvio app
+            time_t now = time (NULL);
+            struct tm *t = localtime(&now);
 
 //------------------------------------------------------------------------------
 // Draw
@@ -496,154 +500,154 @@ while (!WindowShouldClose()) {
 
 
     BeginDrawing();
-        ClearBackground (secondaryColor);
-        DrawRectangleRec((Rectangle){4,36,screenWidth-8,screenHeight-52},bgColor);
-        DrawRectangleRec((Rectangle){4,36,screenWidth-8,156},Fade(accentColor,0.50f));
-        DrawTexture(iconCache[meteo.codice_meteo], 24, 54, WHITE);
+        ClearBackground (bgColor);
 
-        snprintf(detStr, 64, "Open Meteo Weather: %s",meteo.orario_aggiornamento);
+        DrawRectangleRec((Rectangle){4,36,screenWidth-8,145},RAYWHITE);
+        DrawRectangleRec((Rectangle){4,4,screenWidth-8,176},Fade(accentColor,0.36f));
+        DrawTexture(iconCache[meteo.codice_meteo], 196, 56, WHITE);
+
+        snprintf(detStr, 64, "Last update from OMWeather: %s",meteo.orario_aggiornamento);
         int infoPos = MeasureText(detStr,10);
-        DrawText(detStr,(screenWidth-infoPos)/2, screenHeight-13,10,accentColor);
-        //DrawText(TextFormat("Next update in: %02ldsec", secondi_rimanenti),6,screenHeight-12,10,accentColor);
+        DrawText(detStr,(screenWidth-infoPos)/2, screenHeight-13,10,secondaryColor);
+        //DrawText(TextFormat("Next update in: %02ldsec", secondi_rimanenti),8,screenHeight-12,10,secondaryColor);
 
         // Località
         snprintf(tempStr, 64, "%s", NOME_CITTA);
-        textPos = MeasureTextEx(secFont, tempStr,(float)secFont.baseSize,0);
-        DrawTextEx(secFont,tempStr, (Vector2){8,center.y-172}, (float)secFont.baseSize,0, primaryColor);
+        textPos = MeasureTextEx(pri2Font, tempStr,(float)pri2Font.baseSize,-1);
+        DrawTextEx(pri2Font,tempStr, (Vector2){8,center.y-178}, (float)pri2Font.baseSize,-1, primaryColor);
 
 
         if (meteo.valido) {
             // temperatura
-            snprintf(tempStr, 64, "%.1f° c", meteo.temp);
+            snprintf(tempStr, 64, "%.1f°", meteo.temp);
             textPos = MeasureTextEx(priFont,tempStr,(float)priFont.baseSize,-2);
-            DrawTextEx(priFont,tempStr, (Vector2){screenWidth-textPos.x-12,center.y-134}, (float)priFont.baseSize,-2, primaryColor);
+            DrawTextEx(priFont,tempStr, (Vector2){8,center.y-120}, (float)priFont.baseSize,-2, primaryColor);
 
             // temperatura percepita
             snprintf(tempStr, 64, "percepita: %.1f°c", meteo.temp_percepita);
-            textPos = MeasureTextEx(textFont,tempStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont,tempStr, (Vector2){screenWidth-textPos.x-12,center.y-68}, (float)textFont.baseSize,0, primaryColor);
+            textPos = MeasureTextEx(terFont,tempStr,(float)terFont.baseSize,-1);
+            DrawTextEx(terFont,tempStr, (Vector2){8,center.y-44}, (float)terFont.baseSize,-1, primaryColor);
 
             // temp. minima e massima odientan
-            snprintf(detStr, 64, "%.fc° | %.f°c", meteo.giorni[0].temp_min, meteo.giorni[0].temp_max);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-12,center.y-48}, (float)textFont.baseSize,0, primaryColor);
+            snprintf(detStr, 64, "%.f°c / %.f°c", meteo.giorni[0].temp_min, meteo.giorni[0].temp_max);
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+            DrawTextEx(terFont, detStr, (Vector2){8,center.y-24}, (float)terFont.baseSize,-1, primaryColor);
 
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
-            textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,0);
-            DrawTextEx(secFont,tempStr, (Vector2){(screenWidth-textPos.x)/2,center.y-22}, (float)secFont.baseSize,0, primaryColor);
+            textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
+            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,-1, primaryColor);
 
-            // data odierna
-            snprintf(detStr, 64, "%s", meteo.giorni[0].data);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){(screenWidth-textPos.x)-8 ,center.y - 170}, (float)textFont.baseSize,0, primaryColor);
 
 
             if (isCurrent) {
+                // data odierna
+                strftime(tmpBuffer, sizeof(tmpBuffer), "%d %B, %H:%M", t);
+                textPos = MeasureTextEx(terFont,tmpBuffer,(float)terFont.baseSize,0);
+                DrawTextEx(terFont, tmpBuffer, (Vector2){(screenWidth-textPos.x)/2 ,center.y + 16}, (float)terFont.baseSize,0, primaryColor);
+
+                // Alba odierna
+                snprintf(detStr, 64, "%s", meteo.giorni[0].alba);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8  ,center.y + 16}, (float)terFont.baseSize,-1, primaryColor);
+
+                // Tramonto odierno
+                snprintf(detStr, 64, "%s", meteo.giorni[0].tramonto);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){screenWidth-textPos.x-8 ,center.y + 16}, (float)terFont.baseSize,-1, primaryColor);
 
                 // Umidita relativa
-                snprintf(detStr, 64, "Umidità relativa: %d%%", meteo.umidita );
-                textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-                DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-8, center.y + 70}, (float)textFont.baseSize,0, primaryColor);
+                snprintf(detStr, 64, "Umidità relativa:   %d%%", meteo.umidita );
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8 , center.y + 82}, (float)terFont.baseSize,-1, secondaryColor);
             
                 // vento e direzione
-                snprintf(detStr, 64, "Vento: %.1f km/h da %s", meteo.vento, DirezioneVento(meteo.direzione_vento));
-                textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-                DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-8, center.y + 110}, (float)textFont.baseSize,0, primaryColor);
+                snprintf(detStr, 64, "Vento:              %.1f km/h da %s", meteo.vento, DirezioneVento(meteo.direzione_vento));
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8 , center.y + 122}, (float)terFont.baseSize,-1, secondaryColor);
 
                 // Pressione atmosferica
                 snprintf(detStr, 64, "Pressione relativa: %.1f hPa", meteo.pressione);
-                textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-                DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-8, center.y + 130}, (float)textFont.baseSize,0, primaryColor);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8 , center.y + 142}, (float)terFont.baseSize,-1, secondaryColor);
 
                 // Precipitazioni (mm)
-                snprintf(detStr, 64, "Precipitazioni: %.2f mm", meteo.precipitazioni);
-                textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-                DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-8, center.y + 90}, (float)textFont.baseSize,0, primaryColor);
+                snprintf(detStr, 64, "Precipitazioni:     %.2f mm", meteo.precipitazioni);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8 , center.y + 102}, (float)terFont.baseSize,-1, secondaryColor);
 
                 // Nuvolosità
-                snprintf(detStr, 64, "Nuvolosità: %.1d%%", meteo.nuvolosita);
-                textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-                DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-8, center.y + 30}, (float)textFont.baseSize,0, primaryColor);
+                snprintf(detStr, 64, "Nuvolosità:         %.1d%%", meteo.nuvolosita);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8 , center.y + 42}, (float)terFont.baseSize,-1, secondaryColor);
 
                 // Visibilità
-                snprintf(detStr, 64, "Visibilità: %.1f km", (float)meteo.visibilita / 1000);
-                textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-                DrawTextEx(textFont, detStr, (Vector2){screenWidth-textPos.x-8, center.y + 50}, (float)textFont.baseSize,0, primaryColor);
+                snprintf(detStr, 64, "Visibilità:         %.1f km", (float)meteo.visibilita / 1000);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
+                DrawTextEx(terFont, detStr, (Vector2){8 , center.y + 62}, (float)terFont.baseSize,-1, secondaryColor);
 
 
             } else {
             
             for (int h = 0; h < 6; ++h) DrawLine(6,(center.y+38)+h*20, screenWidth-6,(center.y+38)+h*20,borderColor);
 
-            DrawTextEx(boldFont,"Alba",(Vector2){36, center.y + 40},16,-1,primaryColor);
-            DrawTextEx(boldFont,"Tramonto",(Vector2){6, center.y + 60},16,-1,primaryColor);
-            DrawTextEx(boldFont,"Meteo",(Vector2){28, center.y + 80},16,-1,primaryColor);
-            DrawTextEx(boldFont,"Pioggia",(Vector2){16, center.y + 100},16,-1,primaryColor);
-            DrawTextEx(boldFont,"TminTMax",(Vector2){6, center.y + 120},16,-1,primaryColor);
-            DrawTextEx(boldFont,"UVindex",(Vector2){14, center.y + 140},16,-1,primaryColor);
+            DrawTextEx(terFont,"Alba",(Vector2){36, center.y + 40},(float)terFont.baseSize,-1,primaryColor);
+            DrawTextEx(terFont,"Tramonto",(Vector2){6, center.y + 60},(float)terFont.baseSize,-1,primaryColor);
+            DrawTextEx(terFont,"Meteo",(Vector2){28, center.y + 80},(float)terFont.baseSize,-1,primaryColor);
+            DrawTextEx(terFont,"Pioggia",(Vector2){16, center.y + 100},(float)terFont.baseSize,-1,primaryColor);
+            DrawTextEx(terFont,"TminTMax",(Vector2){6, center.y + 120},(float)terFont.baseSize,-1,primaryColor);
+            DrawTextEx(terFont,"UVindex",(Vector2){14, center.y + 140},(float)terFont.baseSize,-1,primaryColor);
 
             for (int i = 1; i < meteo.giorni_caricati; ++i)
             {
                  if (FormatDateShortIT(meteo.giorni[i].data, formatted, sizeof(formatted))) {
                     snprintf(detStr, 64, "%s", formatted);
-                    textPos = MeasureTextEx(boldFont,detStr,(float)boldFont.baseSize,-1);
-                   DrawTextEx(boldFont, detStr, (Vector2){8 + (i * 64) ,center.y + 20}, (float)boldFont.baseSize, -1, primaryColor);
+                    textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+                   DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 20}, (float)terFont.baseSize, -1, primaryColor);
                    DrawLine(5 + (i*62),center.y + 20, 5 + (i*62),center.y + 156,borderColor);
                 }
 
 
+
             // Alba
             snprintf(detStr, 64, "%s", meteo.giorni[i].alba);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){8 + (i * 64) ,center.y + 40}, (float)textFont.baseSize,0, primaryColor);
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+            DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 40}, (float)terFont.baseSize,0, secondaryColor);
 
             // Tramonto
             snprintf(detStr, 64, "%s", meteo.giorni[i].tramonto);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){8 + (i * 64) ,center.y + 60}, (float)textFont.baseSize,0, primaryColor);
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+            DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 60}, (float)terFont.baseSize,0, secondaryColor);
 
             // Meteo
             snprintf(detStr, 64, "%d", meteo.giorni[i].codice_meteo);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){8 + (i * 64) ,center.y + 80}, (float)textFont.baseSize,0, primaryColor);
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+            DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 80}, (float)terFont.baseSize,0, secondaryColor);
 
             // mm pioggia
             snprintf(detStr, 64, "%.02f mm", meteo.giorni[i].prob_pioggia);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){8 + (i * 64) ,center.y + 100}, (float)textFont.baseSize,0, primaryColor);
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+            DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 100}, (float)terFont.baseSize,0, secondaryColor);
 
             // temp. minima e massima previste
-            snprintf(detStr, 64, "%.f° | %.f°", meteo.giorni[i].temp_min, meteo.giorni[i].temp_max);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){8 + (i * 64) ,center.y + 120}, (float)textFont.baseSize,0, primaryColor);
+            snprintf(detStr, 64, "%.f°/%.f°", meteo.giorni[i].temp_min, meteo.giorni[i].temp_max);
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+            DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 120}, (float)terFont.baseSize,0, secondaryColor);
 
             // UV index
             snprintf(detStr, 64, "%.02f", meteo.giorni[i].uv_max);
-            textPos = MeasureTextEx(textFont,detStr,(float)textFont.baseSize,0);
-            DrawTextEx(textFont, detStr, (Vector2){8 + (i * 64) ,center.y + 140}, (float)textFont.baseSize,0, primaryColor);
-
-
-
+            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+            DrawTextEx(terFont, detStr, (Vector2){8 + (i * 64) ,center.y + 140}, (float)terFont.baseSize,0, secondaryColor);
             }
-
-
-    // float temp_min;        // Minima del giorno (°C)
-    // float temp_max;        // Massima del giorno (°C)
-    // float prob_pioggia;    // Probabilità precipitazioni (%)
-    // float uv_max;          // Indice UV massimo
-
-
-            }
-
-        } else DrawText(meteo.errore, 90, 240, 20, RED);
+        }
+    } else DrawText(meteo.errore, 90, 240, 20, RED);
     EndDrawing();
     }
     
     UnloadWeatherCache();
     UnloadRenderTexture(target);
-    UnloadFont(boldFont);
-    UnloadFont(textFont);
+    UnloadFont(pri2Font);
+    UnloadFont(terFont);
     UnloadFont(priFont);
     UnloadFont(secFont);
     free(tempStr);
