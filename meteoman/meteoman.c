@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "0.9.8"
+#define TOOL_VERSION            "0.9.9"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -38,7 +38,7 @@ static Texture2D iconCache[100] = { 0 };
 static bool iconLoaded[100] = { false };
 
 // some custom colors
-const Color fgAccent = CLITERAL(Color){242, 242, 242, 255};
+const Color fgAccent = CLITERAL(Color){255, 255, 255, 255};
 const Color bgAccent = CLITERAL(Color){0, 99, 178, 255}; 
 
 const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
@@ -423,7 +423,7 @@ int main(void) {
     // Custom GUI font loading
     Font priFont = LoadFontEx("fonts/ManropeV5-ExtraBold.otf", 80, codepoints, glyphCount);
     Font pri2Font = LoadFontEx("fonts/ManropeV5-Bold.otf", 36, codepoints, glyphCount);
-    Font secFont = LoadFontEx("fonts/ManropeV5-Medium.otf", 24, codepoints, glyphCount);
+    Font secFont = LoadFontEx("fonts/ManropeV5-Medium.otf", 28, codepoints, glyphCount);
     Font terFont = LoadFontEx("fonts/SF-Mono-Regular.ttf", 16, codepoints, glyphCount);
     Font terBFont = LoadFontEx("fonts/SF-Mono-Bold.ttf",16, codepoints,glyphCount);
     UnloadCodepoints(codepoints); 
@@ -520,6 +520,7 @@ while (!WindowShouldClose()) {
         textPos = MeasureTextEx(pri2Font, tempStr,(float)pri2Font.baseSize,-1);
         DrawTextEx(pri2Font,tempStr, (Vector2){8,center.y-182}, (float)pri2Font.baseSize,-1, fgAccent);
 
+        DrawLine(6,36, screenWidth-6,36,borderColor);
 
         if (meteo.valido) {
             // temperatura
@@ -530,12 +531,12 @@ while (!WindowShouldClose()) {
             // temperatura percepita
             snprintf(tempStr, 64, "T. percepita: %.1f°c", meteo.temp_percepita);
             textPos = MeasureTextEx(terFont,tempStr,(float)terFont.baseSize,-1);
-            DrawTextEx(terFont,tempStr, (Vector2){8,center.y-26}, (float)terFont.baseSize,-1, fgAccent);
+            DrawTextEx(terFont,tempStr, (Vector2){8,center.y-26}, (float)terFont.baseSize,-1, bgColorLight);
 
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
             textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
-            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,-1, fgAccent);
+            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,-1, bgColorLight);
 
 
 
