@@ -9,10 +9,9 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "1.2.2"
+#define TOOL_VERSION            "1.2.3"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
-
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,12 +22,12 @@
 #include "time.h"
 #include <unistd.h>
 
-#define RAYGUI_IMPLEMENTATION
-#include "raygui.h"
+// #define RAYGUI_IMPLEMENTATION
+// #include "raygui.h"
 
 // // LOCALITÀ
 #define MODELLO "&models=italia_meteo_arpae_icon_2i"
-// italia solo 3 giorni previsioni  con oggi / vedere sul sito API omw i gg di previsione per altri modelli
+// italia solo 3 giorni previsioni /no uv index (vedere sul sito API omw i gg di previsione per altri modelli)
 
 #define NOME_CITTA "Dossobuono, IT"
 #define LATITUDINE "45.3933"
@@ -45,8 +44,8 @@ static Texture2D iconCache[100] = { 0 };
 static bool iconLoaded[100] = { false };
 
 // some custom colors
-const Color fgAccent = CLITERAL(Color){255, 255, 255, 255};
-const Color bgAccent = CLITERAL(Color){0, 99, 178, 255}; 
+const Color fgAccent = CLITERAL(Color){236, 241, 241, 255};
+const Color bgAccent = CLITERAL(Color){38, 96, 164, 255}; 
 
 const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
 const Color secondaryColor = CLITERAL(Color){105, 110, 113, 255};
@@ -559,9 +558,7 @@ while (!WindowShouldClose()) {
 
     BeginDrawing();
         ClearBackground (bgColorLight);
-
-        DrawRectangleRec((Rectangle){0,36,screenWidth,305},bgColor);
-        DrawRectangleRec((Rectangle){0,0,screenWidth,172},Fade(bgAccent,0.72f));
+        DrawRectangleRec((Rectangle){0,0,screenWidth,172},bgAccent);
         DrawTexture(iconCache[meteo.codice_meteo], 196, 56, WHITE);
 
         snprintf(detStr, 64, "Last update from OMWeather: %s",meteo.orario_aggiornamento);
@@ -585,12 +582,12 @@ while (!WindowShouldClose()) {
             // temperatura percepita
             snprintf(tempStr, 64, "T. percepita: %.1f°c", meteo.temp_percepita);
             textPos = MeasureTextEx(terFont,tempStr,(float)terFont.baseSize,-1);
-            DrawTextEx(terFont,tempStr, (Vector2){8,center.y-26}, (float)terFont.baseSize,-1, bgColorLight);
+            DrawTextEx(terFont,tempStr, (Vector2){8,center.y-26}, (float)terFont.baseSize,-1, fgAccent);
 
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
             textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
-            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,-1, bgColorLight);
+            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,-1, fgAccent);
 
 
 
