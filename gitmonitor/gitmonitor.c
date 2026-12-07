@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "GIT MONITOR"
 #define TOOL_SHORT_NAME         "gitmonitor"
-#define TOOL_VERSION            "0.9.2"
+#define TOOL_VERSION            "0.9.4"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -721,6 +721,35 @@ int main(void) {
     GuiSetStyle(SCROLLBAR,SCROLL_SLIDER_PADDING,0);
     GuiSetStyle(DEFAULT, TEXT_ALIGNMENT_VERTICAL,1);
 
+
+    // -------------------------------------------------------------------------
+    // color GuiStyle widgets
+    //--------------------------------------------------------------------------
+    GuiSetStyle(DEFAULT, BACKGROUND_COLOR, ColorToInt(currentTheme.gridBgColor));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_NORMAL, ColorToInt(currentTheme.gridColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_NORMAL,   ColorToInt(currentTheme.gridBgColor));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_NORMAL,   ColorToInt(currentTheme.fgColor));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_FOCUSED, ColorToInt(currentTheme.gridColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_FOCUSED,   ColorToInt(currentTheme.gridBgColor));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_FOCUSED,   ColorToInt(currentTheme.accentColor));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_PRESSED, ColorToInt(currentTheme.gridColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_PRESSED,   ColorToInt(currentTheme.gridBgColor));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_PRESSED,   ColorToInt(currentTheme.fgColor));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_DISABLED, ColorToInt(currentTheme.gridColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_DISABLED,   ColorToInt(currentTheme.gridBgColor));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_DISABLED,   ColorToInt(currentTheme.gridColor));
+
+    GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL,    ColorToInt(currentTheme.fgColor));
+    GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED,   ColorToInt(currentTheme.fgColor));
+    GuiSetStyle(BUTTON, BASE_COLOR_NORMAL,   ColorToInt(currentTheme.bgColor));  
+    GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED,   ColorToInt(currentTheme.gridBgColor));  
+    GuiSetStyle(BUTTON, BORDER_COLOR_FOCUSED, ColorToInt(currentTheme.accentColor));
+
+
     // set FPS e fai riapparire finestra dopo caricamento iniziale
     SetTargetFPS(60);
     ClearWindowState(FLAG_WINDOW_HIDDEN);
@@ -749,33 +778,6 @@ while (!WindowShouldClose()) {
             // Applica tema colori
             ApplyTheme(&currentTheme, isDarkMode);
         }
-    
-    // -------------------------------------------------------------------------
-    // color GuiStyle widgets
-    //--------------------------------------------------------------------------
-    GuiSetStyle(DEFAULT, BACKGROUND_COLOR, ColorToInt(currentTheme.gridBgColor));
-
-    GuiSetStyle(DEFAULT, BORDER_COLOR_NORMAL, ColorToInt(currentTheme.gridColor));
-    GuiSetStyle(DEFAULT, BASE_COLOR_NORMAL,   ColorToInt(currentTheme.gridBgColor));
-    GuiSetStyle(DEFAULT, TEXT_COLOR_NORMAL,   ColorToInt(currentTheme.fgColor));
-
-    GuiSetStyle(DEFAULT, BORDER_COLOR_FOCUSED, ColorToInt(currentTheme.gridColor));
-    GuiSetStyle(DEFAULT, BASE_COLOR_FOCUSED,   ColorToInt(currentTheme.gridBgColor));
-    GuiSetStyle(DEFAULT, TEXT_COLOR_FOCUSED,   ColorToInt(currentTheme.accentColor));
-
-    GuiSetStyle(DEFAULT, BORDER_COLOR_PRESSED, ColorToInt(currentTheme.gridColor));
-    GuiSetStyle(DEFAULT, BASE_COLOR_PRESSED,   ColorToInt(currentTheme.gridBgColor));
-    GuiSetStyle(DEFAULT, TEXT_COLOR_PRESSED,   ColorToInt(currentTheme.fgColor));
-
-    GuiSetStyle(DEFAULT, BORDER_COLOR_DISABLED, ColorToInt(currentTheme.gridColor));
-    GuiSetStyle(DEFAULT, BASE_COLOR_DISABLED,   ColorToInt(currentTheme.gridBgColor));
-    GuiSetStyle(DEFAULT, TEXT_COLOR_DISABLED,   ColorToInt(currentTheme.gridColor));
-
-    GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL,    ColorToInt(currentTheme.fgColor));
-    GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED,   ColorToInt(currentTheme.fgColor));
-    GuiSetStyle(BUTTON, BASE_COLOR_NORMAL,   ColorToInt(currentTheme.bgColor));  
-    GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED,   ColorToInt(currentTheme.gridBgColor));  
-    GuiSetStyle(BUTTON, BORDER_COLOR_FOCUSED, ColorToInt(currentTheme.accentColor));
 
     
     float btnWidth = 117.0f;
@@ -787,7 +789,7 @@ while (!WindowShouldClose()) {
         ClearBackground(currentTheme.bgColor);
         
         // close button
-        btnQuit = GuiButton((Rectangle){8,8,20,20}, "#128#");
+        btnQuit = GuiButton((Rectangle){8,8,20,20}, "#113#");
         DrawTextEx(boldFont, TextFormat("%s\tversione %s", TOOL_NAME, TOOL_VERSION), (Vector2){36, 10},(float)boldFont.baseSize,-1,currentTheme.fgColor); 
 
         if (running) GuiDisable();

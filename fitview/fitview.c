@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.3.6"
+#define TOOL_VERSION            "3.3.8"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -868,7 +868,7 @@ while (!WindowShouldClose())
             GuiStatusBar((Rectangle){ chartRect.x, screenHeight-28, chartRect.width, 22 }, infoText);
 
         
-         btnQuit = GuiButton((Rectangle){8,8,20,20}, "#128#");
+         btnQuit = GuiButton((Rectangle){8,8,20,20}, "#113#");
         EndDrawing();
 	}
 

@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "1.2.5"
+#define TOOL_VERSION            "1.3.0"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -22,8 +22,8 @@
 #include "time.h"
 #include <unistd.h>
 
-// #define RAYGUI_IMPLEMENTATION
-// #include "raygui.h"
+#define RAYGUI_IMPLEMENTATION
+#include "raygui.h"
 
 // // LOCALITÀ
 #define MODELLO "&models=italia_meteo_arpae_icon_2i"
@@ -45,17 +45,20 @@ static bool iconLoaded[100] = { false };
 
 // some custom colors
 const Color fgAccent = CLITERAL(Color){236, 241, 241, 255};
-const Color bgAccent = CLITERAL(Color){38, 96, 164, 255}; 
+const Color bgAccent = CLITERAL(Color){12, 161, 166, 255}; 
 
 const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
 const Color secondaryColor = CLITERAL(Color){95, 100, 103, 255};
 const Color borderColor = CLITERAL(Color){149, 165, 166, 255};
 const Color bgColor = CLITERAL(Color){218, 227, 227, 255};
-const Color bgColorLight = CLITERAL(Color){236, 241, 241, 255};
+//const Color bgColor = CLITERAL(Color){236, 241, 241, 255};
 
 bool isCurrent = true; // true : all'avvio mostra condizioni attuali, false: mostra previsioni 5gg
 //bool isDebug = false;
 char tmpBuffer[64] = { 0 };
+bool btnQuit = false;
+bool btnDays = false;
+
 
 typedef struct {
     char data[32];         // Es. "2026-11-30"
@@ -248,11 +251,11 @@ DatiMeteo AggiornaMeteo(void) {
 
                         
                         if (cJSON_IsString(time_item) && (time_item->valuestring != NULL)) {
-                            snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", time_item->valuestring);
+                            //snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", time_item->valuestring);
 
                             // se si vuole  estrarre solo l'ora "08:45" (i caratteri dopo la 'T'):
-                            //char *solo_ora = strchr(time_item->valuestring, 'T');
-                            //if (solo_ora) snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", solo_ora + 1);
+                            char *solo_ora = strchr(time_item->valuestring, 'T');
+                            if (solo_ora) snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", solo_ora + 1);
                         }
 
                         if (cJSON_IsNumber(int_item)) {
@@ -445,7 +448,7 @@ int main(void) {
     // Set configuration flags for window creation
     SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_ALWAYS_RUN); // | FLAG_MSAA_4X_HINT | FLAG_WINDOW_TOPMOST); 
     InitWindow(screenWidth, screenHeight, "meteoman");
-    SetExitKey(KEY_Q);       // Disable KEY_ESCAPE to close window, X-button still works
+    SetExitKey(KEY_NULL);       // Disable KEY_ESCAPE to close window, X-button still works
     SetTargetFPS(60);
 
     // carica fonts con tutti i caraatteri da 32 (spazio) a 255 (caratteri estesi europei)
@@ -509,6 +512,43 @@ int main(void) {
     
     char formatted[16]; // "Ven, 04" richiede solo 8 byte, 16 è ampiamente sicuro
 
+    // GuiStyle common settings
+    GuiSetStyle(BUTTON, BORDER_WIDTH, 0);
+    GuiSetStyle(DEFAULT, TEXT_SPACING, 2);
+    GuiSetStyle(SCROLLBAR,ARROWS_VISIBLE,0); 
+    GuiSetStyle(SCROLLBAR,SCROLL_SLIDER_PADDING,0);
+    GuiSetStyle(DEFAULT, TEXT_ALIGNMENT_VERTICAL,1);
+
+
+    // -------------------------------------------------------------------------
+    // color GuiStyle widgets
+    //--------------------------------------------------------------------------
+    GuiSetStyle(DEFAULT, BACKGROUND_COLOR, ColorToInt(bgAccent));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_NORMAL, ColorToInt(borderColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_NORMAL,   ColorToInt(bgAccent));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_NORMAL,   ColorToInt(fgAccent));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_FOCUSED, ColorToInt(borderColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_FOCUSED,   ColorToInt(bgAccent));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_FOCUSED,   ColorToInt(secondaryColor));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_PRESSED, ColorToInt(borderColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_PRESSED,   ColorToInt(bgAccent));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_PRESSED,   ColorToInt(primaryColor));
+
+    GuiSetStyle(DEFAULT, BORDER_COLOR_DISABLED, ColorToInt(borderColor));
+    GuiSetStyle(DEFAULT, BASE_COLOR_DISABLED,   ColorToInt(bgAccent));
+    GuiSetStyle(DEFAULT, TEXT_COLOR_DISABLED,   ColorToInt(secondaryColor));
+
+    GuiSetStyle(BUTTON, TEXT_COLOR_NORMAL,    ColorToInt(fgAccent));
+    GuiSetStyle(BUTTON, TEXT_COLOR_FOCUSED,   ColorToInt(secondaryColor));
+    GuiSetStyle(BUTTON, BASE_COLOR_NORMAL,   ColorToInt(bgAccent));  
+    GuiSetStyle(BUTTON, BASE_COLOR_FOCUSED,   ColorToInt(bgAccent));  
+    GuiSetStyle(BUTTON, BORDER_COLOR_FOCUSED, ColorToInt(borderColor));
+
+
+
     //SetWindowPosition(8,40);  
     ClearWindowState(FLAG_WINDOW_HIDDEN);
 
@@ -539,7 +579,9 @@ while (!WindowShouldClose()) {
     }
 
     // Key events
-    if (IsKeyPressed(KEY_SPACE)) isCurrent = !isCurrent;
+    if (btnDays || IsKeyPressed(KEY_SPACE)) isCurrent = !isCurrent;
+    if (btnQuit || IsKeyPressed(KEY_Q)) break;
+
     //if (IsKeyPressed(KEY_D)) isDebug = !isDebug;
 
     // Position label
@@ -558,13 +600,19 @@ while (!WindowShouldClose()) {
 
 
     BeginDrawing();
-        ClearBackground (bgColorLight);
+        ClearBackground (bgColor);
         DrawRectangleRec((Rectangle){0,0,screenWidth,172},bgAccent);
         DrawTexture(iconCache[meteo.codice_meteo], 196, 56, WHITE);
 
-        snprintf(detStr, 64, "Last update from OMWeather: %s",meteo.orario_aggiornamento);
+        // close button
+        btnQuit = GuiButton((Rectangle){screenWidth-28,8,20,20}, "#113#");
+
+        // current / day prevision buttno
+        btnDays = GuiButton((Rectangle){screenWidth-52,8,20,20}, "#189#");
+        
+        snprintf(detStr, 64, "Last update from OMW at: %s",meteo.orario_aggiornamento);
         int infoPos = MeasureText(detStr,10);
-        DrawText(detStr,(screenWidth-infoPos)/2, screenHeight-13,10,secondaryColor);
+        DrawText(detStr,(screenWidth-infoPos)/2, screenHeight-13,10,primaryColor);
         //DrawText(TextFormat("Next update in: %02ldsec", secondi_rimanenti),8,screenHeight-12,10,secondaryColor);
 
         // Località
@@ -572,7 +620,7 @@ while (!WindowShouldClose()) {
         textPos = MeasureTextEx(pri2Font, tempStr,(float)pri2Font.baseSize,-1);
         DrawTextEx(pri2Font,tempStr, (Vector2){8,center.y-182}, (float)pri2Font.baseSize,-1, fgAccent);
 
-        DrawLine(6,36, screenWidth-6,36,borderColor);
+        DrawLine(6,36, screenWidth-6,36,fgAccent);
 
         if (meteo.valido) {
             // temperatura
