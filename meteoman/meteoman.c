@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "1.2.3"
+#define TOOL_VERSION            "1.2.5"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -48,12 +48,13 @@ const Color fgAccent = CLITERAL(Color){236, 241, 241, 255};
 const Color bgAccent = CLITERAL(Color){38, 96, 164, 255}; 
 
 const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
-const Color secondaryColor = CLITERAL(Color){105, 110, 113, 255};
+const Color secondaryColor = CLITERAL(Color){95, 100, 103, 255};
 const Color borderColor = CLITERAL(Color){149, 165, 166, 255};
 const Color bgColor = CLITERAL(Color){218, 227, 227, 255};
 const Color bgColorLight = CLITERAL(Color){236, 241, 241, 255};
 
 bool isCurrent = true; // true : all'avvio mostra condizioni attuali, false: mostra previsioni 5gg
+//bool isDebug = false;
 char tmpBuffer[64] = { 0 };
 
 typedef struct {
@@ -539,14 +540,14 @@ while (!WindowShouldClose()) {
 
     // Key events
     if (IsKeyPressed(KEY_SPACE)) isCurrent = !isCurrent;
+    //if (IsKeyPressed(KEY_D)) isDebug = !isDebug;
 
     // Position label
     Vector2 textPos = { 0, 0 };
 
-    
-            // ora di avvio app
-            time_t now = time (NULL);
-            struct tm *t = localtime(&now);
+    // ora di avvio app
+    time_t now = time (NULL);
+    struct tm *t = localtime(&now);
 
 //------------------------------------------------------------------------------
 // Draw
@@ -577,7 +578,7 @@ while (!WindowShouldClose()) {
             // temperatura
             snprintf(tempStr, 64, "%.1f°", meteo.temp);
             textPos = MeasureTextEx(priFont,tempStr,(float)priFont.baseSize,-2);
-            DrawTextEx(priFont,tempStr, (Vector2){8,center.y-118}, (float)priFont.baseSize,-2, fgAccent);
+            DrawTextEx(priFont,tempStr, (Vector2){8,center.y-114}, (float)priFont.baseSize,-2, fgAccent);
 
             // temperatura percepita
             snprintf(tempStr, 64, "T. percepita: %.1f°c", meteo.temp_percepita);
@@ -587,9 +588,9 @@ while (!WindowShouldClose()) {
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
             textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
-            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,-1, fgAccent);
+            DrawTextEx(secFont,tempStr, (Vector2){8,center.y-142}, (float)secFont.baseSize,0, fgAccent);
 
-
+            //if (isDebug) DrawText(TextFormat ("%d",meteo.codice_meteo),screenWidth-24,center.y-32,20,RED);
 
             if (isCurrent) {
                 // data odierna
