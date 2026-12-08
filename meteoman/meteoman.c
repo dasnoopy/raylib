@@ -458,9 +458,7 @@ int main(void) {
 
     // Allocazione array per i codepoints
     int *codepoints = (int *)malloc(sizeof(int) * glyphCount);
-    for (int i = 0; i < glyphCount; i++) {
-        codepoints[i] = startGlyph + i;
-    }
+    for (int i = 0; i < glyphCount; i++) codepoints[i] = startGlyph + i;
 
     // Set UI style
     // Custom GUI font loading

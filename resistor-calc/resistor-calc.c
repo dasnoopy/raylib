@@ -15,8 +15,8 @@
 *******************************************************************************************/
 
 #define TOOL_NAME               "5 band resistor calculator"
-#define TOOL_SHORT_NAME         "ResCalc"
-#define TOOL_VERSION            "1.1"
+#define TOOL_SHORT_NAME         "rescalc"
+#define TOOL_VERSION            "1.2"
 
 #include <stdio.h>
 #include <time.h>
@@ -147,11 +147,7 @@ void drawColorTable(void)
                                     gridSpacingX, 
                                     gridSpacingY, 
                                     matrice[j][i] ? Fade(SKYBLUE, 0.8f) : bandColors[i]);
-                        DrawRectangleLines(bin_grid_XY.x + (gridSpacingX*j) + j,
-                                     bin_grid_XY.y + (gridSpacingY*i) + i, 
-                                    gridSpacingX, 
-                                    gridSpacingY, 
-                                    WHITE);
+    
                         // stampa i valori della colonne formattando  il testo in base al tipo di dato.
                         
                         if (valori[i][j]>=0 && j < 3) DrawText(TextFormat("%g",valori[i][j]), (bin_grid_XY.x + 40)+(gridSpacingX+1)*j, (bin_grid_XY.y + 10) +  (gridSpacingY+1 )*i ,10, colore ? WHITE:BLACK);
@@ -206,26 +202,26 @@ int main (int argc, char *argv[])
     //----------------------------------------------------------------------------------
     // Initialization
     //----------------------------------------------------------------------------------
-    InitWindow(screenWidth, screenHeight, "5 Band resistor calculator");
-    SetWindowPosition(GetMonitorWidth(0) / 2 - screenWidth/2, GetMonitorHeight(0) / 2 - screenHeight/2); 
+
+    // Set configuration flags for window creation
+    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_ALWAYS_RUN); // | FLAG_MSAA_4X_HINT | FLAG_WINDOW_TOPMOST); 
+    InitWindow(screenWidth, screenHeight, "rescalc");
     SetExitKey(KEY_NULL);       // Disable KEY_ESCAPE to close window, X-button still works
-    // loaad TTF font with better antialiasing
-    Font font = LoadFontEx("assets/Din.otf", 64, 0, 250);
+    
+    //  ASCII standard + extended (225 caratteri) + Omega (1 carattere)
+    int codepoints[225];
+    int count = 0;
+    for (int i = 32; i <= 255; i++) codepoints[count++] = i;
+
+    codepoints[count++] = 0x03A9; // Aggiunge 'Ω' (937)
+
+    Font font = LoadFontEx("assets/Din.otf", 64, codepoints, count);
     SetTextureFilter(font.texture, TEXTURE_FILTER_BILINEAR);
  
  // NOTE: Textures MUST be loaded after Window initialization (OpenGL context is required)
     Image resistor = LoadImage("assets/resistor.png");     // Loaded in CPU memory (RAM)
     Texture2D resistor_texture = LoadTextureFromImage(resistor);          // Image converted to texture, GPU memory (VRAM)
     UnloadImage(resistor);   // Once image has been converted to texture and uploaded to VRAM, it can be unloaded from RAM
-    // OHM symbol as image
-    Image omega = LoadImage("assets/omega.png");     // Loaded in CPU memory (RAM)
-    Texture2D omega_texture = LoadTextureFromImage(omega);          // Image converted to texture, GPU memory (VRAM)
-    UnloadImage(omega);   // Once image has been converted to texture and uploaded to VRAM, it can be unloaded from RAM
-    // PERCENTAGE symbol as image
-    Image percent = LoadImage("assets/percent.png");     // Loaded in CPU memory (RAM)
-    Texture2D percent_texture = LoadTextureFromImage(percent);          // Image converted to texture, GPU memory (VRAM)
-    UnloadImage(percent);   // Once image has been converted to texture and uploaded to VRAM, it can be unloaded from RAM
-
 
    // Coordinate grafiche per disegnare le 5 bande della resistenza.
     const Rectangle bands[] = {
@@ -243,16 +239,18 @@ int main (int argc, char *argv[])
     int currSelBand = 0;
 
     // set FPS (uso questo sistema per regolare la velocità di scorrimento)
-    SetTargetFPS(60);
     RenderTexture target = LoadRenderTexture(screenWidth, screenHeight);  
 
-
+    SetTargetFPS(60);
+    ClearWindowState(FLAG_WINDOW_HIDDEN);
 
 while (!WindowShouldClose())
     {
         //----------------------------------------------------------------------------------
         // Update
         //----------------------------------------------------------------------------------
+
+    if (IsKeyPressed(KEY_Q)) break;
 
         mouseHoverCells = CheckCollisionPointRec(GetMousePosition(),(Rectangle){bin_grid_XY.x, bin_grid_XY.y, MAX_BANDS*gridSpacingX,MAX_COLORS_COUNT*gridSpacingY });
             
@@ -282,12 +280,11 @@ while (!WindowShouldClose())
                         }
                     }
             }
-      //int px=player.cell.x;
-      //int py=player.cell.y;
 
-        //----------------------------------------------------------------------------------
-        // Draw
-        //----------------------------------------------------------------------------------
+
+//----------------------------------------------------------------------------------
+// Draw
+//----------------------------------------------------------------------------------
 
     BeginTextureMode(target);
         ClearBackground(BG_COLOR);
@@ -301,8 +298,6 @@ while (!WindowShouldClose())
 
             // show resistor PNG images
             DrawTexture(resistor_texture, coord_resistor_image.x, coord_resistor_image.y, WHITE);
-            DrawTexture(omega_texture, 728,66, BLACK);
-            DrawTexture(percent_texture,728,146,BLACK);
 
             for (int y = 0; y < MAX_BANDS; ++y)
             {
@@ -311,17 +306,22 @@ while (!WindowShouldClose())
             }
                 // disegna tabella colori e valori resistenza
                 drawColorTable();
+                
                 //calcolo della resistenza
                 calcoloResistenza();
+               
                 // stampa valori
                 format_number(mintolerance, buffer, sizeof(buffer));
-                DrawTextEx(font, TextFormat("%s Ohm",buffer),(Vector2){coord_Values.x+32, coord_Values.y -34},26,0,FG_COLOR);
+                DrawTextEx(font, TextFormat("%s\u03A9",buffer),(Vector2){coord_Values.x+64, coord_Values.y -34},26,0,FG_COLOR);
+               
                 format_number(resistenza, buffer, sizeof(buffer));
-                DrawTextEx(font, TextFormat("%s",buffer),(Vector2){coord_Values.x, coord_Values.y}, 64,0, BLACK);
+                DrawTextEx(font, TextFormat("%s\u03A9",buffer),(Vector2){coord_Values.x, coord_Values.y}, 64,0, BLACK);
+               
                 format_number(bandVal[4], buffer, sizeof(buffer));
-                DrawTextEx(font, TextFormat("±%s%",buffer),(Vector2){coord_Values.x+10, coord_Values.y+80}, 64,0, BLACK);
+                DrawTextEx(font, TextFormat("±%s%%",buffer),(Vector2){coord_Values.x+10, coord_Values.y+80}, 64,0, BLACK);
+               
                 format_number(maxtolerance, buffer, sizeof(buffer));
-                DrawTextEx(font, TextFormat("%s Ohm",buffer),(Vector2){coord_Values.x+32, coord_Values.y +164},26,0,FG_COLOR);
+                DrawTextEx(font, TextFormat("%s\u03A9",buffer),(Vector2){coord_Values.x+64, coord_Values.y +164},26,0,FG_COLOR);
 
 
                 // DrawText(TextFormat("%d %d %i", px,py,currSelBand),8,screenHeight-28,20,GRID_BG_COLOR);
