@@ -9,7 +9,7 @@
 #include <sys/sysinfo.h>
 
 #define screenWidth 200 
-#define screenHeight 420
+#define screenHeight 440
 
 // NORD colors
 #define bgColor CLITERAL(Color){10, 20, 30, 255}
@@ -21,7 +21,7 @@
 #define outerColor CLITERAL(Color){ 76, 86, 106, 255 }      // Dark Gray
 
 struct sysinfo info;
-char tmpBuffer[64]= { 0 }; // buffure temporaneo per la gestione delle varie stringhe snprintf...
+char tmpBuffer[64]= { 0 }; // buffer temporaneo per la gestione delle varie stringhe snprintf...
 
 int month, year, start; 
 const char *months[] = {"", "January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"};
@@ -169,9 +169,10 @@ PathPoint GetRoundedRectPathPoint(Rectangle rect, float radius, float progress)
 
 int main (int argc, char *argv[]) 
 {
-    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_ALWAYS_RUN | FLAG_WINDOW_TRANSPARENT ); // | FLAG_MSAA_4X_HINT | FLAG_WINDOW_TOPMOST); 
+    SetConfigFlags(FLAG_VSYNC_HINT | FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNDECORATED | FLAG_WINDOW_ALWAYS_RUN | FLAG_MSAA_4X_HINT ); // | FLAG_MSAA_4X_HINT | FLAG_WINDOW_TOPMOST); 
 	InitWindow(screenWidth, screenHeight, "rcalendar");
 	SetExitKey(KEY_Q);       // Disable KEY_ESCAPE to close window, X-button still works
+    SetWindowOpacity(0.76f);
 
   Font textFnt = LoadFontEx("fonts/rmplayerdot.otf", 28, NULL, 0); 
   Font nothOS = LoadFontEx("fonts/IosevkaFixedSS13-SemiBold.ttf", 76, NULL, 0); 
@@ -183,7 +184,7 @@ int main (int argc, char *argv[])
     // roundess globale orologio
     // 0.0f quadrato / max dipende da dimensioni..fare delle prove!
     float cornerRadius = 14.0f; 
-
+    
     SetTargetFPS(60); // disegna 5 fps al secondo.. dovrebbe baastare visto che cmq tutto mi si aggiorna ogni secondo
 
     // fai riapparire finestra dopo averla nascosta durante il carimento iniziale
@@ -200,15 +201,15 @@ while (!WindowShouldClose()) {
 	    Vector2 center = { clockRect.x + clockRect.width / 2.0f, clockRect.y + clockRect.height / 2.0f };
 	    
 	    // do something when  window loses focus
-        if (IsWindowState(FLAG_WINDOW_UNFOCUSED)) SetWindowOpacity(0.80f);
-        else SetWindowOpacity(1.0f);
+        // if (IsWindowState(FLAG_WINDOW_UNFOCUSED)) SetWindowOpacity(0.80f);
+        // else SetWindowOpacity(1.0f);
 //
 // Draw
 // 
 		BeginDrawing();
-		ClearBackground (BLANK);
+		ClearBackground (bgColor);
 		
-        DrawRectangleRounded((Rectangle){0,0,screenWidth,screenHeight},0.112f, 36, bgColor);
+        //DrawRectangleRounded((Rectangle){0,0,screenWidth,screenHeight},0.112f, 36, bgColor);
         
         time_t now = time (NULL);
 		struct tm *t = localtime(&now);
@@ -310,7 +311,7 @@ while (!WindowShouldClose()) {
 
         //BDC clock
         startX=38;
-        startY=360;
+        startY=380;
         int size = 18;
 
         // disegna le 6 cifre in punti
