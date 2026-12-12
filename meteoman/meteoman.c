@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "1.3.5"
+#define TOOL_VERSION            "1.4.0"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -95,7 +95,7 @@ typedef struct {
 
     // Stato
     bool valido;
-    const char *errore;
+    char errore[128];
 } DatiMeteo;
 
 // Buffer per la risposta HTTP di libcurl
@@ -171,11 +171,10 @@ const char* DescrizioneMeteo(int code) {
     }
 }
 
-// Scarica e analizza il JSON da Open-Meteo
 DatiMeteo AggiornaMeteo(void) {
     DatiMeteo meteo = {0};
-    meteo.errore = "Errore sconosciuto";
-
+    meteo.valido = false;
+    snprintf(meteo.errore, sizeof(meteo.errore), "Errore sconosciuto");
 
     char url[512];
     int len = snprintf(url, sizeof(url),
@@ -184,56 +183,74 @@ DatiMeteo AggiornaMeteo(void) {
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,"
         "precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,visibility"
         "%s" 
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,uv_index_max,sunrise,sunset"
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset"
         "&forecast_days=%d"
         "&timezone=Europe%%2FRome",
         LATITUDINE, LONGITUDINE, MODELLO, GIORNI_PREVISIONE);
 
+
     if (len < 0 || (size_t)len >= sizeof(url)) {
-        meteo.errore = "URL troppo lungo";
+        snprintf(meteo.errore, sizeof(meteo.errore), "URL troppo lungo");
         return meteo;
     }
 
     MemoryBuffer chunk = { .data = calloc(1, 1), .size = 0 };
     if (!chunk.data) {
-        meteo.errore = "Errore memoria";
+        snprintf(meteo.errore, sizeof(meteo.errore), "Errore allocazione memoria");
         return meteo;
     }
-
-    chunk.data[0] = '\0';
 
     CURL *curl = curl_easy_init();
     if (!curl) {
         free(chunk.data);
-        meteo.errore = "Errore init curl";
+        snprintf(meteo.errore, sizeof(meteo.errore), "Errore inizializzazione curl");
         return meteo;
     }
-        curl_easy_setopt(curl, CURLOPT_URL, url);
-        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
-        curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)&chunk);
-        curl_easy_setopt(curl, CURLOPT_USERAGENT, "RaylibMeteoApp/1.0");
-        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);
 
-        CURLcode res = curl_easy_perform(curl);
-        if (res != CURLE_OK) {
-            meteo.errore = curl_easy_strerror(res);
+    curl_easy_setopt(curl, CURLOPT_URL, url);
+    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, WriteCallback);
+    curl_easy_setopt(curl, CURLOPT_WRITEDATA, (void *)&chunk);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "RaylibMeteoApp/1.0");
+    curl_easy_setopt(curl, CURLOPT_TIMEOUT, 5L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 3L); // Timeout rapido se manca la rete
+
+    CURLcode res = curl_easy_perform(curl);
+    if (res != CURLE_OK) {
+        // Errore di rete (es. offline, DNS non risolto, timeout)
+        snprintf(meteo.errore, sizeof(meteo.errore), "Rete: %s", curl_easy_strerror(res));
+    } else {
+        long http_code = 0;
+        curl_easy_getinfo(curl, CURLINFO_RESPONSE_CODE, &http_code);
+
+        if (http_code != 200) {
+            // Il server ha risposto con un codice di errore HTTP
+            snprintf(meteo.errore, sizeof(meteo.errore), "Errore HTTP %ld", http_code);
         } else {
-                cJSON *json = cJSON_Parse(chunk.data);
-                if (json != NULL) {
+            cJSON *json = cJSON_Parse(chunk.data);
+            if (json == NULL) {
+                snprintf(meteo.errore, sizeof(meteo.errore), "JSON non valido");
+            } else {
+                // Controlla se Open-Meteo segnala un errore applicativo nel JSON
+                cJSON *api_err = cJSON_GetObjectItemCaseSensitive(json, "error");
+                if (cJSON_IsTrue(api_err)) {
+                    cJSON *reason = cJSON_GetObjectItemCaseSensitive(json, "reason");
+                    snprintf(meteo.errore, sizeof(meteo.errore), "API: %s", 
+                             (cJSON_IsString(reason) && reason->valuestring) ? reason->valuestring : "Parametri errati");
+                } else {
                     // 1. Parsing sezione "current"
                     cJSON *current = cJSON_GetObjectItemCaseSensitive(json, "current");
-                    if (current) {
-                        cJSON *t    = cJSON_GetObjectItemCaseSensitive(current, "temperature_2m");
-                        cJSON *app  = cJSON_GetObjectItemCaseSensitive(current, "apparent_temperature");
-                        cJSON *h    = cJSON_GetObjectItemCaseSensitive(current, "relative_humidity_2m");
-                        cJSON *day  = cJSON_GetObjectItemCaseSensitive(current, "is_day");
-                        cJSON *prec = cJSON_GetObjectItemCaseSensitive(current, "precipitation");
-                        cJSON *c    = cJSON_GetObjectItemCaseSensitive(current, "weather_code");
-                        cJSON *cld  = cJSON_GetObjectItemCaseSensitive(current, "cloud_cover");
-                        cJSON *pres = cJSON_GetObjectItemCaseSensitive(current, "pressure_msl");
-                        cJSON *w    = cJSON_GetObjectItemCaseSensitive(current, "wind_speed_10m");
-                        cJSON *wdir = cJSON_GetObjectItemCaseSensitive(current, "wind_direction_10m");
-                        cJSON *v    = cJSON_GetObjectItemCaseSensitive(current, "visibility");
+                    if (cJSON_IsObject(current)) {
+                        cJSON *t         = cJSON_GetObjectItemCaseSensitive(current, "temperature_2m");
+                        cJSON *app       = cJSON_GetObjectItemCaseSensitive(current, "apparent_temperature");
+                        cJSON *h         = cJSON_GetObjectItemCaseSensitive(current, "relative_humidity_2m");
+                        cJSON *day       = cJSON_GetObjectItemCaseSensitive(current, "is_day");
+                        cJSON *prec      = cJSON_GetObjectItemCaseSensitive(current, "precipitation");
+                        cJSON *c         = cJSON_GetObjectItemCaseSensitive(current, "weather_code");
+                        cJSON *cld       = cJSON_GetObjectItemCaseSensitive(current, "cloud_cover");
+                        cJSON *pres      = cJSON_GetObjectItemCaseSensitive(current, "pressure_msl");
+                        cJSON *w         = cJSON_GetObjectItemCaseSensitive(current, "wind_speed_10m");
+                        cJSON *wdir      = cJSON_GetObjectItemCaseSensitive(current, "wind_direction_10m");
+                        cJSON *v         = cJSON_GetObjectItemCaseSensitive(current, "visibility");
                         cJSON *time_item = cJSON_GetObjectItemCaseSensitive(current, "time");
                         cJSON *int_item  = cJSON_GetObjectItemCaseSensitive(current, "interval");
 
@@ -249,84 +266,82 @@ DatiMeteo AggiornaMeteo(void) {
                         if (cJSON_IsNumber(wdir)) meteo.direzione_vento = wdir->valueint;
                         if (cJSON_IsNumber(v))    meteo.visibilita = v->valueint;
 
-                        
                         if (cJSON_IsString(time_item) && (time_item->valuestring != NULL)) {
-                            //snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", time_item->valuestring);
-
-                            // se si vuole  estrarre solo l'ora "08:45" (i caratteri dopo la 'T'):
                             char *solo_ora = strchr(time_item->valuestring, 'T');
-                            if (solo_ora) snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", solo_ora + 1);
+                            if (solo_ora) {
+                                snprintf(meteo.orario_aggiornamento, sizeof(meteo.orario_aggiornamento), "%s", solo_ora + 1);
+                            }
                         }
 
                         if (cJSON_IsNumber(int_item)) {
-                            meteo.intervallo = int_item->valueint; // 900 secondi = 15 minuti
+                            meteo.intervallo = int_item->valueint;
                         }
 
                         meteo.valido = true;
-                        meteo.errore = NULL;
+                        meteo.errore[0] = '\0'; // Pulisce il messaggio di errore
+                    } else {
+                        snprintf(meteo.errore, sizeof(meteo.errore), "Dati 'current' mancanti");
                     }
 
-                    // 2. Parsing sezione "daily" (i valori sono array JSON, prendiamo l'indice 0 = oggi)
-
-
+                    // 2. Parsing sezione "daily"
                     cJSON *daily = cJSON_GetObjectItemCaseSensitive(json, "daily");
                     if (cJSON_IsObject(daily)) {
-                        cJSON *times   = cJSON_GetObjectItemCaseSensitive(daily, "time");
-                        cJSON *time_sr = cJSON_GetObjectItemCaseSensitive(daily, "sunrise");
-                        cJSON *time_ss = cJSON_GetObjectItemCaseSensitive(daily, "sunset");
-                        cJSON *codes   = cJSON_GetObjectItemCaseSensitive(daily, "weather_code");
-                        cJSON *tmax    = cJSON_GetObjectItemCaseSensitive(daily, "temperature_2m_max");
-                        cJSON *tmin    = cJSON_GetObjectItemCaseSensitive(daily, "temperature_2m_min");
-                        cJSON *prob    = cJSON_GetObjectItemCaseSensitive(daily, "rain_sum");
-                        cJSON *uv      = cJSON_GetObjectItemCaseSensitive(daily, "uv_index_max");
+                        cJSON *times    = cJSON_GetObjectItemCaseSensitive(daily, "time");
+                        cJSON *time_sr  = cJSON_GetObjectItemCaseSensitive(daily, "sunrise");
+                        cJSON *time_ss  = cJSON_GetObjectItemCaseSensitive(daily, "sunset");
+                        cJSON *codes    = cJSON_GetObjectItemCaseSensitive(daily, "weather_code");
+                        cJSON *tmax     = cJSON_GetObjectItemCaseSensitive(daily, "temperature_2m_max");
+                        cJSON *tmin     = cJSON_GetObjectItemCaseSensitive(daily, "temperature_2m_min");
+                        cJSON *prob_prec = cJSON_GetObjectItemCaseSensitive(daily, "precipitation_probability_max");
+                        cJSON *uv       = cJSON_GetObjectItemCaseSensitive(daily, "uv_index_max");
 
-                        int count = cJSON_GetArraySize(times);
-                        if (count > GIORNI_PREVISIONE) count = GIORNI_PREVISIONE;
-                        meteo.giorni_caricati = count;
-                        
-                        for (int i = 0; i < meteo.giorni_caricati; i++) {
+                        if (cJSON_IsArray(times)) {
+                            int count = cJSON_GetArraySize(times);
+                            if (count > GIORNI_PREVISIONE) count = GIORNI_PREVISIONE;
+                            meteo.giorni_caricati = count;
                             
-                            // Azzeramento preventivo per evitare valori sporchi se manca un campo
-                            memset(&meteo.giorni[i], 0, sizeof(meteo.giorni[i]));
-                            
-                            cJSON *sr_item = cJSON_GetArrayItem(time_sr, i);
-                            cJSON *ss_item = cJSON_GetArrayItem(time_ss, i);
-                            cJSON *d_item = cJSON_GetArrayItem(times, i);
-                            cJSON *c_item = cJSON_GetArrayItem(codes, i);
-                            cJSON *max_it = cJSON_GetArrayItem(tmax, i);
-                            cJSON *min_it = cJSON_GetArrayItem(tmin, i);
-                            cJSON *p_item = cJSON_GetArrayItem(prob, i);
-                            cJSON *u_item = cJSON_GetArrayItem(uv, i);
+                            for (int i = 0; i < meteo.giorni_caricati; i++) {
+                                memset(&meteo.giorni[i], 0, sizeof(meteo.giorni[i]));
+                                
+                                cJSON *sr_item = cJSON_GetArrayItem(time_sr, i);
+                                cJSON *ss_item = cJSON_GetArrayItem(time_ss, i);
+                                cJSON *d_item  = cJSON_GetArrayItem(times, i);
+                                cJSON *c_item  = cJSON_GetArrayItem(codes, i);
+                                cJSON *max_it  = cJSON_GetArrayItem(tmax, i);
+                                cJSON *min_it  = cJSON_GetArrayItem(tmin, i);
+                                cJSON *p_item  = cJSON_GetArrayItem(prob_prec, i);
+                                cJSON *u_item  = cJSON_GetArrayItem(uv, i);
 
-                            if (cJSON_IsString(d_item) && d_item->valuestring) snprintf(meteo.giorni[i].data, sizeof(meteo.giorni[i].data),"%s", d_item->valuestring);
-                            
-                            if (cJSON_IsString(sr_item) && sr_item->valuestring) {
-                                char *solo_ora = strchr(sr_item->valuestring, 'T');
-                                if (solo_ora) snprintf(meteo.giorni[i].alba, sizeof(meteo.giorni[i].alba), "%s", solo_ora + 1);
+                                if (cJSON_IsString(d_item) && d_item->valuestring) {
+                                    snprintf(meteo.giorni[i].data, sizeof(meteo.giorni[i].data), "%s", d_item->valuestring);
+                                }
+                                
+                                if (cJSON_IsString(sr_item) && sr_item->valuestring) {
+                                    char *solo_ora = strchr(sr_item->valuestring, 'T');
+                                    if (solo_ora) snprintf(meteo.giorni[i].alba, sizeof(meteo.giorni[i].alba), "%s", solo_ora + 1);
+                                }
+
+                                if (cJSON_IsString(ss_item) && ss_item->valuestring) {
+                                    char *solo_ora = strchr(ss_item->valuestring, 'T');
+                                    if (solo_ora) snprintf(meteo.giorni[i].tramonto, sizeof(meteo.giorni[i].tramonto), "%s", solo_ora + 1);
+                                }
+
+                                if (cJSON_IsNumber(c_item))  meteo.giorni[i].codice_meteo = c_item->valueint;
+                                if (cJSON_IsNumber(max_it))  meteo.giorni[i].temp_max     = (float)max_it->valuedouble;
+                                if (cJSON_IsNumber(min_it))  meteo.giorni[i].temp_min     = (float)min_it->valuedouble;
+                                if (cJSON_IsNumber(p_item))  meteo.giorni[i].prob_pioggia = (float)p_item->valuedouble;
+                                if (cJSON_IsNumber(u_item))  meteo.giorni[i].uv_max       = (float)u_item->valuedouble;
                             }
-
-                            if (cJSON_IsString(ss_item) && ss_item->valuestring) {
-                                char *solo_ora = strchr(ss_item->valuestring, 'T');
-                                if (solo_ora) snprintf(meteo.giorni[i].tramonto, sizeof(meteo.giorni[i].tramonto), "%s", solo_ora + 1);
-                            }
-
-                            if (cJSON_IsNumber(c_item))  meteo.giorni[i].codice_meteo = c_item->valueint;
-                            if (cJSON_IsNumber(max_it))  meteo.giorni[i].temp_max     = (float)max_it->valuedouble;
-                            if (cJSON_IsNumber(min_it))  meteo.giorni[i].temp_min     = (float)min_it->valuedouble;
-                            if (cJSON_IsNumber(p_item))  meteo.giorni[i].prob_pioggia = (float)p_item->valuedouble;
-                            if (cJSON_IsNumber(u_item))  meteo.giorni[i].uv_max       = (float)u_item->valuedouble;
-
                         }
                     }
-
-                    cJSON_Delete(json);
+                }
+                cJSON_Delete(json);
             }
-            if (!meteo.valido) meteo.errore = "Errore parsing JSON";
         }
-
-    curl_easy_cleanup(curl);
-    free(chunk.data);
-    return meteo;
+    }
+curl_easy_cleanup(curl);
+free(chunk.data);
+return meteo;
 }
     
 
@@ -494,7 +509,7 @@ int main(void) {
 
     // aggiornamento meteo all'avvio
     DatiMeteo meteo = AggiornaMeteo();
-    WeatherTexture(meteo.codice_meteo, meteo.is_giorno); 
+    if (meteo.valido) WeatherTexture(meteo.codice_meteo, meteo.is_giorno); 
 
     char *tempStr = calloc(64, sizeof(char));
     char *detStr = calloc(64, sizeof(char));
@@ -600,7 +615,6 @@ while (!WindowShouldClose()) {
     BeginDrawing();
         ClearBackground (bgColor);
         DrawRectangleRec((Rectangle){0,0,screenWidth,180},bgAccent);
-        DrawTexture(iconCache[meteo.codice_meteo], 196, 56, WHITE);
 
         // close button
         btnQuit = GuiButton((Rectangle){screenWidth-28,8,20,20}, "#113#");
@@ -621,7 +635,7 @@ while (!WindowShouldClose()) {
         DrawLine(6,36, screenWidth-6,36,bgColor);
 
         if (meteo.valido) {
-            
+            DrawTexture(iconCache[meteo.codice_meteo], 196, 56, WHITE);
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
             textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
@@ -682,52 +696,45 @@ while (!WindowShouldClose()) {
             DrawTextEx(terBFont,"Tramonto",(Vector2){40, center.y + 90},(float)terBFont.baseSize,-1,primaryColor);
             DrawTextEx(terBFont,"Pioggia",(Vector2){46, center.y + 110},(float)terBFont.baseSize,-1,primaryColor);
             DrawTextEx(terBFont,"Tmin/Tmax",(Vector2){32, center.y + 130},(float)terBFont.baseSize,-1,primaryColor);
-            //DrawTextEx(terBFont,"UVindex",(Vector2){14, center.y + 140},(float)terBFont.baseSize,-1,primaryColor);
 
-            for (int i = 0; i < meteo.giorni_caricati; ++i)
-            {
-                 if (FormatDateShortIT(meteo.giorni[i].data, formatted, sizeof(formatted))) {
+            for (int i = 0; i < meteo.giorni_caricati; ++i) {
+                 
+                if (FormatDateShortIT(meteo.giorni[i].data, formatted, sizeof(formatted))) {
                     snprintf(detStr, 64, "%s", formatted);
                     textPos = MeasureTextEx(terBFont,detStr,(float)terBFont.baseSize,0);
                    DrawTextEx(terBFont, detStr, (Vector2){116 + (i * 64) ,center.y + 14}, (float)terBFont.baseSize, -1, primaryColor);
                    DrawLine(104 + (i*64),center.y + 16, 104 + (i*64),center.y + 146,borderColor);
+                    }
+
+                // Previsione Meteo
+                int codepoint = GetWeatherIconCodepoint(meteo.giorni[i].codice_meteo, meteo.is_giorno);
+                DrawTextCodepoint(weatherFont, codepoint, (Vector2){122 + (i * 64) ,center.y + 42}, 24.0f, primaryColor);
+
+                // Alba
+                snprintf(detStr, 64, "%s", meteo.giorni[i].alba);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+                DrawTextEx(terFont, detStr, (Vector2){114 + (i * 64) ,center.y + 70}, (float)terFont.baseSize,0, secondaryColor);
+
+                // Tramonto
+                snprintf(detStr, 64, "%s", meteo.giorni[i].tramonto);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+                DrawTextEx(terFont, detStr, (Vector2){114 + (i * 64) ,center.y + 90}, (float)terFont.baseSize,0, secondaryColor);
+
+                // mm pioggia
+                snprintf(detStr, 64, "%.0f%%", meteo.giorni[i].prob_pioggia);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+                DrawTextEx(terFont, detStr, (Vector2){122 + (i * 64) ,center.y + 110}, (float)terFont.baseSize,0, secondaryColor);
+
+                // temp. minima e massima previste
+                snprintf(detStr, 64, "%.f°/%.f°", meteo.giorni[i].temp_min, meteo.giorni[i].temp_max);
+                textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
+                DrawTextEx(terFont, detStr, (Vector2){110 + (i * 64) ,center.y + 130}, (float)terFont.baseSize,0, secondaryColor);
                 }
-
-
-            // Previsione Meteo
-            int codepoint = GetWeatherIconCodepoint(meteo.giorni[i].codice_meteo, meteo.is_giorno);
-            DrawTextCodepoint(weatherFont, codepoint, (Vector2){122 + (i * 64) ,center.y + 42}, 24.0f, primaryColor);
-            //printf("%d, %d\n",codepoint, meteo.giorni[i].codice_meteo);
-
-            // Alba
-            snprintf(detStr, 64, "%s", meteo.giorni[i].alba);
-            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            DrawTextEx(terFont, detStr, (Vector2){114 + (i * 64) ,center.y + 70}, (float)terFont.baseSize,0, secondaryColor);
-
-            // Tramonto
-            snprintf(detStr, 64, "%s", meteo.giorni[i].tramonto);
-            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            DrawTextEx(terFont, detStr, (Vector2){114 + (i * 64) ,center.y + 90}, (float)terFont.baseSize,0, secondaryColor);
-
-            // mm pioggia
-            snprintf(detStr, 64, "%.02fmm", meteo.giorni[i].prob_pioggia);
-            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            DrawTextEx(terFont, detStr, (Vector2){110 + (i * 64) ,center.y + 110}, (float)terFont.baseSize,0, secondaryColor);
-
-            // temp. minima e massima previste
-            snprintf(detStr, 64, "%.f°/%.f°", meteo.giorni[i].temp_min, meteo.giorni[i].temp_max);
-            textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            DrawTextEx(terFont, detStr, (Vector2){110 + (i * 64) ,center.y + 130}, (float)terFont.baseSize,0, secondaryColor);
-
-            // UV index
-            // snprintf(detStr, 64, "%.02f", meteo.giorni[i].uv_max);
-            // textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-            // DrawTextEx(terFont, detStr, (Vector2){60 + (i * 64) ,center.y + 140}, (float)terFont.baseSize,0, secondaryColor);
             }
+        } else DrawText(meteo.errore, 90, 240, 20, RED);
+
+        EndDrawing();
         }
-    } else DrawText(meteo.errore, 90, 240, 20, RED);
-    EndDrawing();
-    }
     
     UnloadWeatherCache();
     UnloadRenderTexture(target);

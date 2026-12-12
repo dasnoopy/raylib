@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.3.8"
+#define TOOL_VERSION            "3.3.9"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -1465,10 +1465,9 @@ void drawChart(RenderTexture2D target) {
             float y2 = baseY - (normY2 * altezzaUtile);
 
             DrawLineEx((Vector2){ x1, y1 }, (Vector2){ x2, y2 }, 2.0f, isDarkMode?Fade(lightTheme.accentColor, 0.82f):Fade(darkTheme.accentColor, 0.82f));
-
-            // linea vert asse Y sul lato dx per chiudere il grafico
-            DrawLineV((Vector2){ startX + larghezzaUtile + 1, topY }, (Vector2){ startX + larghezzaUtile + 1, baseY }, currentTheme.borderColor);
-        }
+            }
+        // linea vert asse Y sul lato dx per chiudere il grafico
+        DrawLineV((Vector2){ startX + larghezzaUtile + 1, topY }, (Vector2){ startX + larghezzaUtile + 1, baseY }, currentTheme.borderColor);
     
     EndTextureMode();
   MemFree(stripPoints);
