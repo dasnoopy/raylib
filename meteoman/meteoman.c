@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "1.4.0"
+#define TOOL_VERSION            "1.4.2"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -151,7 +151,7 @@ const char* DescrizioneMeteo(int code) {
         case 71: return "Nevicata leggera";
         case 73: return "Nevicata moderata";
         case 75: return "Nevicata abbondante";
-        case 77: return "Nevischio / Granuli di neve";
+        case 77: return "Nevischio / granuli di neve";
 
         // Rovesci di pioggia (Rain showers)
         case 80: return "Rovesci leggeri";
@@ -479,7 +479,7 @@ int main(void) {
     // Custom GUI font loading
     Font priFont = LoadFontEx("fonts/ManropeV5-ExtraBold.otf", 80, codepoints, glyphCount);
     Font pri2Font = LoadFontEx("fonts/ManropeV5-Bold.otf", 36, codepoints, glyphCount);
-    Font secFont = LoadFontEx("fonts/ManropeV5-Medium.otf", 28, codepoints, glyphCount);
+    Font secFont = LoadFontEx("fonts/ManropeV5-Medium.otf", 24, codepoints, glyphCount);
     Font terFont = LoadFontEx("fonts/SF-Mono-Regular.ttf", 16, codepoints, glyphCount);
     Font terBFont = LoadFontEx("fonts/SF-Mono-Bold.ttf",16, codepoints,glyphCount);
     UnloadCodepoints(codepoints); 
@@ -635,7 +635,7 @@ while (!WindowShouldClose()) {
         DrawLine(6,36, screenWidth-6,36,bgColor);
 
         if (meteo.valido) {
-            DrawTexture(iconCache[meteo.codice_meteo], 196, 56, WHITE);
+            DrawTexture(iconCache[meteo.codice_meteo], 196, 72, WHITE);
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
             textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
