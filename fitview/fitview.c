@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "FIT FILE VIEWER & ANALYZER"
 #define TOOL_SHORT_NAME         "fitview"
-#define TOOL_VERSION            "3.3.9"
+#define TOOL_VERSION            "3.4.0"
 
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -304,10 +304,11 @@ int main (void)
     double camWorldX = 0.0, camWorldY = 0.0;
     
     // Bounding box geografico (WGS84 / EPSG:4326)
-    double minLon = 10.61959589; // Ovest (Left)
-    double maxLon = 11.23261244; // Est (Right)
-    double minLat = 45.45178383; // Sud (Bottom)
-    double maxLat = 45.74197228; // Nord (Top)
+    double minLon = 10.61959589; // Ovest (Left) - invariato
+    double maxLon = 11.23261244; // Est (Right) - invariato
+    double minLat = 45.27181766; // Sud (Bottom)
+    double maxLat = 45.56200611; // Nord (Top)
+
     // per scala graduata
     centerLat = minLat + (maxLat - minLat);
 
@@ -630,15 +631,13 @@ while (!WindowShouldClose())
                         float screenY = mapRect.y + roundf((float)(ty * TILE_SIZE - topLeftWorldY));
 
                         Texture2D *tex = GetTileTexture(zoom, tx, ty, frameCounter);
-                       BeginShaderMode(mapShader);
-                       if (tex) {
-                            
-                                DrawTexture(*tex, (int)screenX, (int)screenY, WHITE);
-                           
-                        } else if (!DrawFallbackTile(zoom, tx, ty, screenX, screenY, frameCounter)) {
-                            DrawRectangleLines((int)screenX, (int)screenY, TILE_SIZE, TILE_SIZE, currentTheme.gridBgColor);
-                        }
-                         EndShaderMode();
+                               
+                        BeginShaderMode(mapShader);
+                               if (tex) DrawTexture(*tex, (int)screenX, (int)screenY, WHITE);
+                               else if (!DrawFallbackTile(zoom, tx, ty, screenX, screenY, frameCounter)) {
+                                    DrawRectangleLines((int)screenX, (int)screenY, TILE_SIZE, TILE_SIZE, currentTheme.gridBgColor);
+                                }
+                        EndShaderMode();
                     }
                 }
 
@@ -854,7 +853,7 @@ while (!WindowShouldClose())
 
 
             // -----------------------------------------------------------------
-            //  STATUS BARS
+            //  STATUS BAR
             //------------------------------------------------------------------
             char infoText[1024];
             if (filterEnabled) snprintf(infoText, sizeof(infoText), "Filtro attivo: %s %04d, %d files presenti.", mesi[selectedMonth], selectedYear, filteredCount);
