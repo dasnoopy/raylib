@@ -18,6 +18,11 @@ $ `gcc -Wall -Werror file.c -o executable_name -lraylib -lm [-lid3tag]`
 4) Support notes & info in the readMe.txt located in each project folder..(if needed)
 4) run executable and enjoy!
 
+#### MeteoMan : simple meteo desktop widget   
+
+![gitmonitor](https://raw.github.com/dasnoopy/raylib/main/screenshot/meteoman.png)
+
+
 #### gitMonitor : check GIT repos' latest commits   
 
 ![gitmonitor](https://raw.github.com/dasnoopy/raylib/main/screenshot/gitmonitor.png)

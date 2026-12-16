@@ -9,7 +9,7 @@
 
 #define TOOL_NAME               "Meteo Manager"
 #define TOOL_SHORT_NAME         "meteoman"
-#define TOOL_VERSION            "1.4.2"
+#define TOOL_VERSION            "1.4.4"
 #define _DEFAULT_SOURCE
 #define _POSIX_C_SOURCE 200809L
 
@@ -65,8 +65,7 @@ typedef struct {
     int codice_meteo;      // Codice WMO (sole, pioggia, nuvole...)
     float temp_min;        // Minima del giorno (°C)
     float temp_max;        // Massima del giorno (°C)
-    float prob_pioggia;    // Probabilità precipitazioni (%)
-    float uv_max;          // Indice UV massimo
+    float pioggia;    // Probabilità precipitazioni (%)
     char alba[32];         // Alba
     char tramonto[32];     // Tramonto
 } PrevisioneGiorno;
@@ -183,7 +182,7 @@ DatiMeteo AggiornaMeteo(void) {
         "&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,"
         "precipitation,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m,visibility"
         "%s" 
-        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max,sunrise,sunset"
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,sunrise,sunset"
         "&forecast_days=%d"
         "&timezone=Europe%%2FRome",
         LATITUDINE, LONGITUDINE, MODELLO, GIORNI_PREVISIONE);
@@ -292,8 +291,7 @@ DatiMeteo AggiornaMeteo(void) {
                         cJSON *codes    = cJSON_GetObjectItemCaseSensitive(daily, "weather_code");
                         cJSON *tmax     = cJSON_GetObjectItemCaseSensitive(daily, "temperature_2m_max");
                         cJSON *tmin     = cJSON_GetObjectItemCaseSensitive(daily, "temperature_2m_min");
-                        cJSON *prob_prec = cJSON_GetObjectItemCaseSensitive(daily, "precipitation_probability_max");
-                        cJSON *uv       = cJSON_GetObjectItemCaseSensitive(daily, "uv_index_max");
+                        cJSON *prec = cJSON_GetObjectItemCaseSensitive(daily, "precipitation_sum");
 
                         if (cJSON_IsArray(times)) {
                             int count = cJSON_GetArraySize(times);
@@ -309,8 +307,7 @@ DatiMeteo AggiornaMeteo(void) {
                                 cJSON *c_item  = cJSON_GetArrayItem(codes, i);
                                 cJSON *max_it  = cJSON_GetArrayItem(tmax, i);
                                 cJSON *min_it  = cJSON_GetArrayItem(tmin, i);
-                                cJSON *p_item  = cJSON_GetArrayItem(prob_prec, i);
-                                cJSON *u_item  = cJSON_GetArrayItem(uv, i);
+                                cJSON *p_item  = cJSON_GetArrayItem(prec, i);
 
                                 if (cJSON_IsString(d_item) && d_item->valuestring) {
                                     snprintf(meteo.giorni[i].data, sizeof(meteo.giorni[i].data), "%s", d_item->valuestring);
@@ -329,8 +326,8 @@ DatiMeteo AggiornaMeteo(void) {
                                 if (cJSON_IsNumber(c_item))  meteo.giorni[i].codice_meteo = c_item->valueint;
                                 if (cJSON_IsNumber(max_it))  meteo.giorni[i].temp_max     = (float)max_it->valuedouble;
                                 if (cJSON_IsNumber(min_it))  meteo.giorni[i].temp_min     = (float)min_it->valuedouble;
-                                if (cJSON_IsNumber(p_item))  meteo.giorni[i].prob_pioggia = (float)p_item->valuedouble;
-                                if (cJSON_IsNumber(u_item))  meteo.giorni[i].uv_max       = (float)u_item->valuedouble;
+                                if (cJSON_IsNumber(p_item))  meteo.giorni[i].pioggia = (float)p_item->valuedouble;
+
                             }
                         }
                     }
@@ -562,7 +559,8 @@ int main(void) {
 
 
 
-    //SetWindowPosition(8,40);  
+    //SetWindowPosition(8,40); 
+    SetWindowPosition(8,48);  
     ClearWindowState(FLAG_WINDOW_HIDDEN);
 
 
@@ -635,7 +633,7 @@ while (!WindowShouldClose()) {
         DrawLine(6,36, screenWidth-6,36,bgColor);
 
         if (meteo.valido) {
-            DrawTexture(iconCache[meteo.codice_meteo], 196, 72, WHITE);
+            DrawTexture(iconCache[meteo.codice_meteo], 196, 64, WHITE);
             // Descrizione condizioni
             snprintf(tempStr, 64, "%s", DescrizioneMeteo(meteo.codice_meteo));
             textPos = MeasureTextEx(secFont,tempStr,(float)secFont.baseSize,-1);
@@ -675,7 +673,7 @@ while (!WindowShouldClose()) {
                 DrawTextEx(terFont, detStr, (Vector2){24 , center.y + 74}, (float)terFont.baseSize,-1, secondaryColor);
             
                 // Precipitazioni (mm)
-                snprintf(detStr, 64, "Precipitazioni     : %.2f mm", meteo.precipitazioni);
+                snprintf(detStr, 64, "Precipitazioni     : %.2fmm", meteo.precipitazioni);
                 textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,-1);
                 DrawTextEx(terFont, detStr, (Vector2){24 , center.y + 94}, (float)terFont.baseSize,-1, secondaryColor);
 
@@ -691,14 +689,14 @@ while (!WindowShouldClose()) {
 
             } else {
 
-            DrawTextEx(terBFont,"Previsione",(Vector2){26, center.y + 46},(float)terBFont.baseSize,-1,primaryColor);
+            DrawTextEx(terBFont,"Previsione",(Vector2){26, center.y + 42},(float)terBFont.baseSize,-1,primaryColor);
             DrawTextEx(terBFont,"Alba",(Vector2){68, center.y + 70},(float)terBFont.baseSize,-1,primaryColor);
             DrawTextEx(terBFont,"Tramonto",(Vector2){40, center.y + 90},(float)terBFont.baseSize,-1,primaryColor);
             DrawTextEx(terBFont,"Pioggia",(Vector2){46, center.y + 110},(float)terBFont.baseSize,-1,primaryColor);
             DrawTextEx(terBFont,"Tmin/Tmax",(Vector2){32, center.y + 130},(float)terBFont.baseSize,-1,primaryColor);
 
             for (int i = 0; i < meteo.giorni_caricati; ++i) {
-                 
+                // print short date 
                 if (FormatDateShortIT(meteo.giorni[i].data, formatted, sizeof(formatted))) {
                     snprintf(detStr, 64, "%s", formatted);
                     textPos = MeasureTextEx(terBFont,detStr,(float)terBFont.baseSize,0);
@@ -708,7 +706,7 @@ while (!WindowShouldClose()) {
 
                 // Previsione Meteo
                 int codepoint = GetWeatherIconCodepoint(meteo.giorni[i].codice_meteo, meteo.is_giorno);
-                DrawTextCodepoint(weatherFont, codepoint, (Vector2){122 + (i * 64) ,center.y + 42}, 24.0f, primaryColor);
+                DrawTextCodepoint(weatherFont, codepoint, (Vector2){124 + (i * 64) ,center.y + 38}, 24.0f, primaryColor);
 
                 // Alba
                 snprintf(detStr, 64, "%s", meteo.giorni[i].alba);
@@ -721,9 +719,9 @@ while (!WindowShouldClose()) {
                 DrawTextEx(terFont, detStr, (Vector2){114 + (i * 64) ,center.y + 90}, (float)terFont.baseSize,0, secondaryColor);
 
                 // mm pioggia
-                snprintf(detStr, 64, "%.0f%%", meteo.giorni[i].prob_pioggia);
+                snprintf(detStr, 64, "%.1fmm", meteo.giorni[i].pioggia);
                 textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-                DrawTextEx(terFont, detStr, (Vector2){122 + (i * 64) ,center.y + 110}, (float)terFont.baseSize,0, secondaryColor);
+                DrawTextEx(terFont, detStr, (Vector2){118 + (i * 64) ,center.y + 110}, (float)terFont.baseSize,0, secondaryColor);
 
                 // temp. minima e massima previste
                 snprintf(detStr, 64, "%.f°/%.f°", meteo.giorni[i].temp_min, meteo.giorni[i].temp_max);
