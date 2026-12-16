@@ -20,7 +20,7 @@ $ `gcc -Wall -Werror file.c -o executable_name -lraylib -lm [-lid3tag]`
 
 #### MeteoMan : simple meteo desktop widget   
 
-![gitmonitor](https://raw.github.com/dasnoopy/raylib/main/screenshot/meteoman.png)
+![meteoman](https://raw.github.com/dasnoopy/raylib/main/screenshot/meteoman.png)
 
 
 #### gitMonitor : check GIT repos' latest commits   
