@@ -10,7 +10,7 @@
 #define TOOL_NAME               "Simple Music Player"
 #define TOOL_SHORT_NAME         "simplayer"
 #define TOOL_COMMENT            "Simple but modern currMusic player written in C99 using Raylib - Play MP3 and OGG file"
-#define TOOL_VERSION            "3.1.8"
+#define TOOL_VERSION            "3.2.0"
 
 #include <stdio.h>
 #include <raylib.h>
@@ -106,29 +106,6 @@ int currPlay = 0; //playing song
 #define SEPARATOR "/"
 #endif
 
-// colori vumeter se colorato..
-#define color0  CLITERAL(Color){ 141,  90, 163, 255 } // Viola orchidea pastello (Inizio)
-#define color1  CLITERAL(Color){ 131,  92, 166, 255 } // Viola ametista
-#define color2  CLITERAL(Color){ 120,  95, 168, 255 } // Viola profondo morbido
-#define color3  CLITERAL(Color){ 109,  97, 171, 255 } // Viola bluastro
-#define color4  CLITERAL(Color){  97,  99, 173, 255 } // Indaco intenso pastello
-#define color5  CLITERAL(Color){  94, 107, 176, 255 } // Blu oltremare spento
-#define color6  CLITERAL(Color){  91, 114, 179, 255 } // Pervinca carico
-#define color7  CLITERAL(Color){  89, 122, 181, 255 } // Blu fiordaliso pastello
-#define color8  CLITERAL(Color){  86, 129, 184, 255 } // Blu denim vivido
-#define color9  CLITERAL(Color){  83, 137, 186, 255 } // Avio acceso
-#define color10 CLITERAL(Color){  81, 144, 189, 255 } // Blu cielo pastello
-#define color11 CLITERAL(Color){  78, 152, 191, 255 } // Carta da zucchero vivido
-#define color12 CLITERAL(Color){  76, 159, 194, 255 } // Azzurro glaciale
-#define color13 CLITERAL(Color){  73, 167, 196, 255 } // Turchese morbido
-#define color14 CLITERAL(Color){  71, 174, 199, 255 } // Turchese chiaro
-#define color15 CLITERAL(Color){  68, 182, 201, 255 } // Ciano opaco
-#define color16 CLITERAL(Color){  66, 189, 204, 255 } // Acquamarina pastello
-#define color17 CLITERAL(Color){  63, 197, 207, 255 } // Azzurro ciano vivido (Fine)
-
-// Colors to choose from
-#define MAX_COLORS_COUNT  18  // Number of colors available (BLACK & WHITE are excluded)
-const Color colors[MAX_COLORS_COUNT] = { color0,color1,color2,color3,color4, color5, color6,color7,color8,color9, color10,color11,color12,color13, color14, color15,color16,color17 };
 
 // variabile per la ricerca numerica
 int inputBuffer = 0;       // Accumula i numeri digitati
@@ -560,7 +537,7 @@ int main (int argc, char *argv[])
         .repeatRate = 0.064f
     };
 
-    // Variabili per gestire il tempo della transizione tra tag artista e tag albu,
+    // Variabili per gestire il tempo della transizione tra tag artista e tag album,
     bool isTransitioning = true;
     float transitionProgress = 0.0f; // Va da 0.0 (inizio) a 1.0 (fine)
     const float transitionDuration = 10.00f; // Durata della transizione: 1.0f = 1 sec
@@ -1010,41 +987,37 @@ while (!WindowShouldClose())
 					// draw vumeter
                     // -------------------------------------------------------------------------------
                     //DrawRectangleRec(visArea,DARKGRAY); // DEBUG: visualizer area
-                    int count = 0;
-                    Color barColor;
-                    //Color barColor = {140,90,160,255}; //initial bar color
-                    Color dimColor;
+                    Color barColor, dimColor;
 
+                    int r1 = 141, g1 = 90, b1 = 163; // colore iniziale (prima barra)
+                    //int r1 = 12, g1 = 161, b1 = 166; // colore iniziale (prima barra)
+                    int r2 = 63, g2 = 197 , b2 = 207; // color finale (ultima barra)
+                    
                      for (int i = 0; i < NUM_BARS; i++) {
                         int xPos = visArea.x + (i * barWidth); // posizione X iniziale vumeter
                         int segmentsToLight = (int)(barValues[i] * maxSegments); 
                         int peakSegment = (int)(peakValues[i] * maxSegments) - 1;
+
                         if (peakSegment < 0 && peakValues[i] > 0.01f) peakSegment = 0;
 
-                        // bar colors (da 1 a 18 poi torna indietro)
+                        // shaded bar colors from r1 to r2 (from 0 to NUM_BARS)
+                        barColor = darkenColor(accentColor,0.64);
                         if (isVumColored) {
-                            barColor = colors[count];
-                            if (i < 17) count++;
-                            else count = 17 - (i-17);
+                            float t = (float)i/NUM_BARS;
+                            int r = (1 - t)*r1 + t*r2;
+                            int g = (1 - t)*g1 + t*g2;
+                            int b = (1 - t)*b1 + t*b2;
+                            barColor = (Color){r ,g ,b ,255};
                         } 
-                        // colore barre fisso
-                        else barColor = darkenColor(accentColor,0.64);
-                        
-                        // dimmed bar color
+                                            
+                        // dimmed bar color (colore del segmento quando spento)
                         dimColor = (Color){ barColor.r / 2.4f, barColor.g / 2.4f, barColor.b / 2.4f, 255 };
 
-                        // autogenerated colors
-                        // // bar colors 
-                        // barColor = (Color){ barColor.r - 3.0f, barColor.g + 2.0f, barColor.b + 2.0f, 255 };
-
                         for (int x = 0; x < maxSegments; x++) {
-
                             //vumeter
                             int segYPos = baseYPos - (x * (segmentHeight + segmentGap)) - segmentHeight;
-                            
                             // peak color
                             if (x >= segmentsToLight && !isVumColored) barColor = accentColor; 
-
                             // disegno barra + picco
                             bool drawActiveSegment = (x < segmentsToLight);
                             bool drawPeakSegment = (x == peakSegment);

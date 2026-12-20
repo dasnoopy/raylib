@@ -50,7 +50,7 @@ const Color bgAccent = CLITERAL(Color){12, 161, 166, 255};
 const Color primaryColor = CLITERAL(Color){55, 65, 70, 255}; 
 const Color secondaryColor = CLITERAL(Color){95, 100, 103, 255};
 const Color borderColor = CLITERAL(Color){149, 165, 166, 255};
-const Color bgColor = CLITERAL(Color){218, 227, 227, 255};
+const Color bgColor = CLITERAL(Color){236, 241, 241, 255};
 //const Color bgColor = CLITERAL(Color){236, 241, 241, 255};
 
 bool isCurrent = true; // true : all'avvio mostra condizioni attuali, false: mostra previsioni 5gg
@@ -721,7 +721,7 @@ while (!WindowShouldClose()) {
                 // mm pioggia
                 snprintf(detStr, 64, "%.1fmm", meteo.giorni[i].pioggia);
                 textPos = MeasureTextEx(terFont,detStr,(float)terFont.baseSize,0);
-                DrawTextEx(terFont, detStr, (Vector2){118 + (i * 64) ,center.y + 110}, (float)terFont.baseSize,0, secondaryColor);
+                DrawTextEx(terFont, detStr, (Vector2){112 + (i * 64) ,center.y + 110}, (float)terFont.baseSize,0, secondaryColor);
 
                 // temp. minima e massima previste
                 snprintf(detStr, 64, "%.f°/%.f°", meteo.giorni[i].temp_min, meteo.giorni[i].temp_max);
